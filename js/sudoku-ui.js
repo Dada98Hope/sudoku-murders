@@ -8,6 +8,7 @@
     if (cancel) cancel();
     $("#game").hidden = $("#busy").hidden = $("#menu").hidden = true;
     $("#start").hidden = false;
+    document.body.classList.remove("playing");
     const stats = store.get("stats:sudoku", {}), saved = store.get("sudoku:game", null);
     $("#levels").innerHTML = S.LEVELS.map((l) => {
       const s = stats[l.id];
@@ -35,6 +36,7 @@
     $("#start").hidden = $("#busy").hidden = true;
     $("#game").hidden = $("#menu").hidden = false;
     heading();
+    document.body.classList.add("playing");
     window.scrollTo(0, 0);
     draw();
     save();

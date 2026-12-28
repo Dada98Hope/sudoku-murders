@@ -6,7 +6,9 @@
 .guests { display: grid; gap: 10px; max-width: 520px; }
 .guests label { display: grid; gap: 4px; }
 
-.brief { max-width: 125ch; margin-bottom: 14px; }
+.briefbox { margin-bottom: 14px; }
+.briefbox summary { display: none; }
+.brief { max-width: 125ch; }
 .case { display: grid; grid-template-columns: minmax(0, min(640px, max(440px, calc(100dvh - 370px)))) minmax(320px, 1fr); gap: 24px; align-items: start; }
 .boardside { position: sticky; top: 12px; min-width: 0; }
 .mwrap { display: grid; grid-template-columns: 22px minmax(0, 1fr); grid-template-rows: 20px auto; }
@@ -71,14 +73,38 @@ li.no { color: var(--red); } li.no::before { content: "✗" !important; color: v
 .culprit { float: right; width: 110px; height: 110px; margin: 0 0 8px 16px; }
 .culprit b { display: none; }
 @media (max-width: 940px) {
-  .wrap { padding-inline: 10px; }
+  .briefbox { margin-bottom: 4px; }
+  .briefbox summary { display: list-item; color: var(--soft); min-height: 32px; padding: 4px 0; cursor: pointer; }
+  .brief { padding-bottom: 8px; }
   .case { grid-template-columns: minmax(0, 640px); justify-content: center; gap: 16px; }
+  .mwrap { grid-template-columns: 15px minmax(0, 1fr); grid-template-rows: 17px auto; }
+  .mcols, .mrows { font-size: .8rem; }
+  .mrows { place-items: center start; }
+  .compass { margin-top: 4px; font-size: .88rem; flex-wrap: nowrap; min-height: 1.4em; }
+  .compass span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .compass span:last-child { flex: none; }
+  #accuse:disabled { display: none; }
+  .mtools { margin-top: 8px; gap: 6px; }
   .boardside { position: static; }
   .strip { display: block; }
   .culprit { width: 76px; height: 76px; }
-  .strip .faces { display: flex; gap: 8px; overflow-x: auto; padding: 10px 6px 8px; }
-  .strip .faces button { flex: 0 0 46px; height: 46px; padding: 0; background: none; border: 0; border-radius: 50%; opacity: .95; }
+  .strip .faces { display: flex; gap: 3px; justify-content: space-between; padding: 6px 2px; }
+  .strip .faces button { flex: 1 1 0; max-width: 52px; min-height: 44px; padding: 3px; background: none; border: 0; border-radius: 8px; display: grid; align-items: center; }
+  .strip .faces .tok b { font-size: 11px; }
   .strip .faces button.placed { opacity: .45; }
-  .strip .faces button[aria-pressed="true"] { opacity: 1; box-shadow: 0 0 0 4px var(--gold); }
-  .strip .says { background: var(--card); border: 1.5px solid var(--line); border-radius: 6px; padding: 8px 12px; min-height: 76px; }
+  .strip .faces button[aria-pressed="true"] { opacity: 1; background: var(--gold); }
+  .strip .says { background: var(--card); border: 1.5px solid var(--line); border-radius: 6px; padding: 6px 10px; min-height: 62px; line-height: 1.35; }
+}
+/* phone on its side: plan left, people and tools right */
+@media (max-width: 960px) and (max-height: 520px) and (orientation: landscape) {
+  .case { grid-template-columns: minmax(0, 1fr); }
+  .boardside { display: grid; grid-template-columns: minmax(0, calc(100dvh - 26px)) minmax(0, 1fr); gap: 0 14px; align-content: start; }
+  .boardside > * { grid-column: 2; }
+  .boardside > .mwrap { grid-column: 1; grid-row: 1 / span 8; align-self: start; }
+}
+/* the case code moves down beside "The story so far", leaving the title a full line */
+@media (max-width: 940px) {
+  .gamebar { position: relative; }
+  .gamebar .meta { position: absolute; right: 0; top: calc(100% + 9px); }
+  .briefbox summary { width: fit-content; }
 }
