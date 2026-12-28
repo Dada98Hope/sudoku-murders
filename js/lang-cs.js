@@ -12,6 +12,8 @@
     "Works without internet. Progress is saved in this browser.": "Funguje bez internetu. Postup se ukládá v tomhle prohlížeči.",
     "Seven difficulties": "Sedm obtížností", "Twenty settings, endless suspects": "Dvacet míst, nekonečno podezřelých",
     "Grids solved so far: {n}": "Vyřešených mřížek: {n}", "Cases closed so far: {n}": "Uzavřených případů: {n}",
+    "Put it on your home screen": "Přidej si hru na plochu", "Install": "Nainstalovat", "It opens full screen and works without internet.": "Otevře se na celou obrazovku a funguje bez internetu.",
+    "Tap the Share button, then “Add to Home Screen”. It opens full screen and works without internet.": "Klepni na tlačítko Sdílet a pak na „Přidat na plochu“. Otevře se na celou obrazovku a funguje bez internetu.",
     // sudoku page
     "New puzzle": "Nové sudoku", "Today's puzzle": "Dnešní sudoku", "Pick a level": "Vyber obtížnost",
     "Every grid has exactly one solution, and logic always gets you there. The level tells you which tricks you'll need.": "Každá mřížka má právě jedno řešení a vždycky se k němu dá dojít logikou. Obtížnost říká, jaké triky budeš potřebovat.",
@@ -51,7 +53,7 @@
     "What if {c} were {d}? Fill in the singles that follow and you end up at {w}. So it isn't {d}.": "Co kdyby tu bylo {d} ({c})? Když doplníš všechno, co z toho plyne, {w}. Takže {d} to není.",
     // murder page
     "New case": "Nový případ", "Today's case": "Dnešní případ", "Work out where everyone was standing. Whoever was alone with the victim did it.": "Zjisti, kde kdo byl. Vraždil ten, kdo byl s obětí o samotě.",
-    "Where did it happen?": "Kde se to stalo?", "Surprise me": "Překvap mě", "Open a case": "Otevři případ", "Invite your own suspects": "Pozvi vlastní podezřelé",
+    "The story so far": "Co se stalo", "Where did it happen?": "Kde se to stalo?", "Surprise me": "Překvap mě", "Open a case": "Otevři případ", "Invite your own suspects": "Pozvi vlastní podezřelé",
     "Add friends and family, separated by commas. They'll turn up in cases as suspects, killers or victims.": "Napiš jména přátel a rodiny a odděl je čárkami. V případech se objeví jako podezřelí, vrazi nebo oběti.",
     "Women": "Ženy", "Men": "Muži", "Anna, Grandma": "Anna, Babička", "Tom, Uncle Ben": "Tomáš, Strejda Karel",
     "Open a shared case": "Otevři případ podle kódu", "Each case has a code. The same code gives the same crime on any device.": "Každý případ má kód. Stejný kód otevře na každém zařízení stejný zločin.",

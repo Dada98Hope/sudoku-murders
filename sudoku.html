@@ -2,10 +2,12 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Sudoku</title>
 <meta name="theme-color" content="#1c5486">
+<meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Sudoku">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
@@ -16,7 +18,7 @@
 </head>
 <body class="blue">
 <header class="top"><a class="home" href="index.html" data-t>Sudoku &amp; Murders</a>
-  <nav><button id="menu" hidden data-t>New puzzle</button><button id="help" data-t>How to play</button><a href="murder.html" data-t>Murders</a><button data-lang></button><button data-toggle-look data-t>Light / dark</button></nav></header>
+  <nav><button id="menu" hidden data-t>New puzzle</button><button id="help" data-t>How to play</button><a class="other" href="murder.html" data-t>Murders</a><button data-lang></button><button data-toggle-look data-t>Light / dark</button></nav></header>
 <main class="wrap">
   <section class="start" id="start">
     <h1 data-t>Sudoku</h1>

@@ -3,11 +3,15 @@
   const opts = Object.assign({ check: true, shade: true }, store.get("murder:opts", {}));
   let cs = null, g = null, sel = -1, tool = "place", hint = null, cancel = null, theme = -1, focusCell = 0;
 
+  const small = matchMedia("(max-width: 940px)");
+  small.addEventListener("change", () => { if (!small.matches) $("#briefbox").open = true; });
+
   /* ---------- start screen ---------- */
   function showStart() {
     if (cancel) cancel();
     $("#game").hidden = $("#busy").hidden = $("#menu").hidden = true;
     $("#start").hidden = false;
+    document.body.classList.remove("playing");
     const stats = store.get("stats:murder", {}), saved = store.get("murder:game", null);
     $("#levels").innerHTML = M.LEVELS.map((l) => {
       const s = stats[l.id];
@@ -55,6 +59,8 @@
       hint = null; sel = g.done ? -1 : g.pos.indexOf(-1); tool = "place"; focusCell = cs.blocked.indexOf(false);
       $("#busy").hidden = true;
       $("#game").hidden = false;
+      document.body.classList.add("playing");
+      $("#briefbox").open = !small.matches || !resume;
       build();
       draw();
       save();

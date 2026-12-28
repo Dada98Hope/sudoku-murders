@@ -25,9 +25,14 @@
 .tools { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; }
 .tools .btn { padding-inline: 4px; }
 @media (max-width: 820px) {
-  .wrap { padding-inline: 10px; }
-  .play { grid-template-columns: minmax(0, 620px); gap: 14px; }
+  .play { grid-template-columns: minmax(0, min(620px, max(280px, calc(100dvh - 330px)))); gap: 12px; }
+  .tools { margin-top: 8px; }
   .pad { grid-template-columns: repeat(9, 1fr); gap: 4px; }
   .pad button { font-size: 1.6rem; padding: 10px 0 6px; }
   .pad.notes button { font-size: 1.3rem; }
+}
+/* phone on its side: grid left, digits right */
+@media (max-width: 960px) and (max-height: 520px) and (orientation: landscape) {
+  .play { grid-template-columns: minmax(0, calc(100dvh - 24px)) minmax(240px, 1fr); gap: 16px; }
+  .pad { grid-template-columns: repeat(5, 1fr); }
 }
