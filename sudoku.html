@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sudoku</title>
+<meta name="theme-color" content="#1c5486">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Sudoku">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" href="icons/icon.svg">
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/sudoku.css">
+<script src="js/core.js"></script>
+</head>
+<body class="blue">
+<header class="top"><a class="home" href="index.html" data-t>Sudoku &amp; Murders</a>
+  <nav><button id="menu" hidden data-t>New puzzle</button><button id="help" data-t>How to play</button><a href="murder.html" data-t>Murders</a><button data-lang></button><button data-toggle-look data-t>Light / dark</button></nav></header>
+<main class="wrap">
+  <section class="start" id="start">
+    <h1 data-t>Sudoku</h1>
+    <p class="lead" data-t>Every grid has exactly one solution, and logic always gets you there. The level tells you which tricks you'll need.</p>
+    <div class="row"><button class="btn main" id="resume" hidden></button><button class="btn" id="daily" data-t>Today's puzzle</button></div>
+    <h2 data-t>Pick a level</h2>
+    <ol class="contents" id="levels"></ol>
+    <h2 data-t>Play a shared puzzle</h2>
+    <p class="hintline" data-t>Each puzzle has a code. Type the same code on two devices to race on the same grid.</p>
+    <form class="field" id="codeform"><input type="text" id="code" data-t-aria-label aria-label="Puzzle code" placeholder="e.g. 3-K7QX2M" autocomplete="off" autocapitalize="characters" spellcheck="false"><button class="btn" data-t>Play</button></form>
+  </section>
+  <section class="busy" id="busy" hidden><i></i><p id="busytext" role="status"></p></section>
+  <section id="game" hidden>
+    <div class="gamebar"><h1 id="gtitle"></h1><span class="meta" id="gmeta"></span><span class="clock" id="clock">0:00</span></div>
+    <div class="play">
+      <div class="left"><div class="sboard" id="board" role="group" data-t-aria-label aria-label="Sudoku grid"></div></div>
+      <div>
+        <div class="pad" id="pad"></div>
+        <div class="tools">
+          <button class="btn" id="notes" aria-pressed="false" data-t>Notes</button><button class="btn" id="erase" data-t>Erase</button><button class="btn" id="hint" data-t>Hint</button>
+          <button class="btn" id="undo" data-t>Undo</button><button class="btn" id="redo" data-t>Redo</button><button class="btn" id="auto" data-t>Fill notes</button>
+        </div>
+        <div class="hintbox" id="hintbox" hidden aria-live="polite"></div>
+        <details class="opts"><summary data-t>Options</summary>
+          <label><input type="checkbox" data-opt="mistakes"> <span data-t>Mark wrong digits in red</span></label>
+          <label><input type="checkbox" data-opt="same"> <span data-t>Highlight matching digits</span></label>
+          <label><input type="checkbox" data-opt="tidy"> <span data-t>Clear notes when I place a digit</span></label>
+          <button class="btn" id="restart" data-t>Start this grid over</button>
+        </details>
+      </div>
+    </div>
+  </section>
+</main>
+<dialog id="helpdlg"><div class="dlg">
+  <h2 data-t>How to play Sudoku</h2>
+  <p data-t>Fill the grid so that every row, every column and every 3×3 box contains the digits 1 to 9 once each.</p>
+  <h3 data-t>Placing digits</h3>
+  <p data-t>Click a square, then a digit. Turn on <b>Notes</b> to pencil in digits you're still considering.</p>
+  <h3 data-t>When you're stuck</h3>
+  <p data-t><b>Hint</b> first tells you which technique to look for and where. Ask again and it explains the step.</p>
+  <h3 data-t>Keyboard</h3>
+  <ul><li data-t>Arrow keys move, 1 to 9 place a digit</li><li data-t>N switches notes, Shift + digit writes one note</li><li data-t>Backspace erases, H gives a hint</li><li data-t>Ctrl or ⌘ + Z undoes, with Shift it redoes</li></ul>
+  <div class="row"><button class="btn main" data-close data-t>Got it</button></div>
+</div></dialog>
+<dialog id="windlg"><div class="dlg" id="win"></div></dialog>
+<script src="js/lang-cs.js"></script>
+<script src="js/i18n.js"></script>
+<script src="js/sudoku-engine.js"></script>
+<script src="js/sudoku-ui.js"></script>
+</body>
+</html>

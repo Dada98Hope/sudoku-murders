@@ -1,0 +1,38 @@
+// node tests/lang.test.js   Every English text needs a Czech one, and the Czech lists must match the English.
+const fs = require("fs"), path = require("path"), read = (f) => fs.readFileSync(path.join(__dirname, "..", f), "utf8");
+["core", "lang-cs", "i18n", "murder-data", "murder-cs", "murder-engine", "murder-text", "sudoku-engine"].forEach((f) => require("../js/" + f + ".js"));
+const SM = globalThis.SM, D = SM.murderData, C = SM.murderCs, need = new Set();
+let bad = 0;
+const fail = (...a) => { bad++; console.log("BAD", ...a); };
+for (const f of ["index.html", "sudoku.html", "murder.html"]) {
+  const s = read(f);
+  for (const m of s.matchAll(/<(\w+)[^>]*? data-t>([\s\S]*?)<\/\1>/g)) need.add(m[2].replace(/\s+/g, " ").trim());
+  for (const m of s.matchAll(/data-t-[a-z-]+ [a-z-]+="([^"]*)"/g)) need.add(m[1]);
+  need.add(s.match(/<title>(.*?)<\/title>/)[1].replace("&amp;", "&"));
+  for (const m of s.matchAll(/, "([^"]+: \{n\})"\]/g)) need.add(m[1]);
+}
+for (const f of fs.readdirSync(path.join(__dirname, "../js")).filter((f) => f !== "i18n.js")) {
+  const s = read("js/" + f);
+  for (const m of s.matchAll(/\bL\((?:[^"()]*\? )?"((?:[^"\\]|\\.)*)"(?: : "([^"]*)")?/g)) { need.add(m[1]); if (m[2]) need.add(m[2]); }
+}
+SM.sudoku.LEVELS.forEach((l) => need.add(l.name).add(l.needs));
+SM.murder.LEVELS.forEach((l) => need.add(l.name).add(l.note));
+["Last empty square", "Hidden single", "Naked single", "Pointing digits", "Claiming digits", "Naked pair", "Naked triple", "Hidden pair", "Hidden triple", "X-Wing", "Swordfish", "XY-Wing", "XYZ-Wing", "Colouring", "Forcing chain",
+  "woman", "man", "glasses", "hat", "beard", "red hair", "Today's puzzle", "Today's case"].forEach((x) => need.add(x));
+for (const k of need) if (SM.CS[k] === undefined) fail("no Czech for:", k);
+for (const k in SM.CS) {
+  if (!need.has(k)) fail("Czech text nobody uses:", k);
+  const known = new Set((k.match(/\{\w+\}/g) || []).concat(k.includes("{u}") ? "{U}" : [], k.includes("{c}") ? "{C}" : [], k.includes("nowhere near") ? "{was}" : []));
+  for (const v of SM.CS[k].match(/\{\w+\}/g) || []) if (!known.has(v)) fail("unknown slot", v, "in", k);
+}
+for (const k in D.OBJECTS) { const n = (C.OBJECTS[k] || "").split("|").length; if (n !== (D.OBJECTS[k][2] ? 4 : 2)) fail("object", k); }
+for (const t of D.THEMES) {
+  const c = C.THEMES[t.id];
+  if (!c) { fail("theme", t.id); continue; }
+  for (const k of ["rooms", "jobs", "weapons", "victims", "place"]) if (c[k].length !== t[k].length) fail(t.id, k, c[k].length, "instead of", t[k].length);
+  for (const r of c.rooms) if (r.split("|").length !== 2 || r.split("|")[0].length > 15) fail(t.id, "room", r);
+  if (new Set(c.rooms.map((r) => r.split("|")[0])).size !== c.rooms.length || new Set(c.rooms.map((r) => r.split("|")[1])).size !== c.rooms.length) fail(t.id, "two rooms share a name");
+}
+for (const k of ["MOTIVES", "TELLS", "EXITS", "TITLES", "TITLE_ADJ", "TITLE_NOUN", "TIMES"]) if (C[k].length !== D[k].length) fail(k, C[k].length, "instead of", D[k].length);
+console.log("texts     " + need.size + " interface texts, " + D.THEMES.length + " themes" + (bad ? ", " + bad + " FAILED" : ""));
+process.exitCode = bad ? 1 : 0;

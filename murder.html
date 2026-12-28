@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Murders</title>
+<meta name="theme-color" content="#17694a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Sudoku">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" href="icons/icon.svg">
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/murder.css">
+<script src="js/core.js"></script>
+</head>
+<body>
+<header class="top"><a class="home" href="index.html" data-t>Sudoku &amp; Murders</a>
+  <nav><button id="menu" hidden data-t>New case</button><button id="help" data-t>How to play</button><a href="sudoku.html" data-t>Sudoku</a><button data-lang></button><button data-toggle-look data-t>Light / dark</button></nav></header>
+<main class="wrap">
+  <section class="start" id="start">
+    <h1 data-t>Murders</h1>
+    <p class="lead" data-t>Work out where everyone was standing. Whoever was alone with the victim did it.</p>
+    <div class="row"><button class="btn main" id="resume" hidden></button><button class="btn" id="daily" data-t>Today's case</button><button class="btn" id="help2" data-t>How to play</button></div>
+    <h2 data-t>Where did it happen?</h2>
+    <div class="themes" id="themes"></div>
+    <h2 data-t>Open a case</h2>
+    <ol class="contents" id="levels"></ol>
+    <h2 data-t>Invite your own suspects</h2>
+    <p class="hintline" data-t>Add friends and family, separated by commas. They'll turn up in cases as suspects, killers or victims.</p>
+    <div class="guests"><label><span data-t>Women</span> <input type="text" id="gf" autocomplete="off" data-t-placeholder placeholder="Anna, Grandma"></label><label><span data-t>Men</span> <input type="text" id="gm" autocomplete="off" data-t-placeholder placeholder="Tom, Uncle Ben"></label></div>
+    <h2 data-t>Open a shared case</h2>
+    <p class="hintline" data-t>Each case has a code. The same code gives the same crime on any device.</p>
+    <form class="field" id="codeform"><input type="text" id="code" data-t-aria-label aria-label="Case code" placeholder="e.g. 3F-K7QX2" autocomplete="off" autocapitalize="characters" spellcheck="false"><button class="btn" data-t>Open</button></form>
+  </section>
+  <section class="busy" id="busy" hidden><i></i><p id="busytext" role="status"></p></section>
+  <section id="game" hidden>
+    <div class="gamebar"><h1 id="gtitle"></h1><span class="meta" id="gmeta"></span><span class="clock" id="clock">0:00</span></div>
+    <p class="brief" id="brief"></p>
+    <div class="case">
+      <div class="boardside">
+        <div class="mwrap"><span></span><div class="mcols" id="cols" aria-hidden="true"></div><div class="mrows" id="rows" aria-hidden="true"></div><div class="mboard" id="board" role="group" data-t-aria-label aria-label="Floor plan"></div></div>
+        <div class="compass"><span id="info"></span><span data-t>North is up</span></div>
+        <div class="strip"><div class="faces" id="faces"></div><div class="says" id="says"></div></div>
+        <div class="mtools" role="group" data-t-aria-label aria-label="Tools">
+          <button class="btn" data-tool="place" data-t>Place</button><button class="btn" data-tool="maybe" data-t>Maybe</button><button class="btn" data-tool="x" data-t>Rule out</button>
+          <button class="btn" id="undo" data-t>Undo</button><button class="btn" id="redo" data-t>Redo</button><button class="btn" id="hint" data-t>Hint</button>
+        </div>
+        <button class="btn main" id="accuse" style="width:100%;margin-top:8px"></button>
+        <div class="hintbox" id="hintbox" hidden aria-live="polite"></div>
+        <details class="opts"><summary data-t>Options</summary>
+          <label><input type="checkbox" data-opt="check"> <span data-t>Tick off statements as they fit</span></label>
+          <label><input type="checkbox" data-opt="shade"> <span data-t>Fade rows and columns already taken</span></label>
+          <button class="btn" id="restart" data-t>Clear the board</button>
+        </details>
+      </div>
+      <div><div class="notesbox" id="facts"></div><div class="people" id="people"></div></div>
+    </div>
+  </section>
+</main>
+<dialog id="helpdlg"><div class="dlg">
+  <h2 data-t>How to solve a murder</h2>
+  <p data-t>Put every person on the floor plan where they were at the time of the crime.</p>
+  <ul>
+    <li data-t><b>One per line.</b> Every row and every column holds exactly one person.</li>
+    <li data-t><b>Everyone tells the truth.</b> Even the murderer. They just don't mention the murder.</li>
+    <li data-t><b>The murderer was alone with the victim.</b> Exactly two people were in that room.</li>
+    <li data-t><b>Striped squares are full.</b> Nobody can be on them. Anything on a plain square can be sat, stood or lain on.</li>
+  </ul>
+  <h3 data-t>What the words mean</h3>
+  <ul>
+    <li data-t><b>Beside</b> an object: directly left, right, above or below it, in the same room.</li>
+    <li data-t><b>Diagonally next to</b> someone: touching corner to corner, even through a wall.</li>
+    <li data-t><b>Next to a window</b> (or porthole, or lamp post): on a square with a blue bar at the edge of the plan.</li>
+    <li data-t><b>In a corner of a room</b>: walls on two touching sides of the square.</li>
+    <li data-t><b>Further north</b>: any row higher up, in any column. North is always up.</li>
+    <li data-t><b>In the same row as</b> an object: anywhere in that row, even in another room.</li>
+    <li data-t><b>In a room with a woman</b>, someone in a hat and so on: the victim counts too.</li>
+  </ul>
+  <h3 data-t>Controls</h3>
+  <p data-t>Choose a person, then click a square. <b>Maybe</b> pencils in their initial, <b>Rule out</b> crosses a square off. Right-click also crosses off.</p>
+  <p data-t>Keyboard: a person's initial picks them, arrows move, Enter uses the current tool, 1, 2 and 3 switch tools. Ctrl or ⌘ + Z undoes.</p>
+  <div class="row"><button class="btn main" data-close data-t>Got it</button></div>
+</div></dialog>
+<dialog id="accusedlg"><div class="dlg" id="accusebox"></div></dialog>
+<script src="js/lang-cs.js"></script>
+<script src="js/i18n.js"></script>
+<script src="js/murder-data.js"></script>
+<script src="js/murder-cs.js"></script>
+<script src="js/murder-engine.js"></script>
+<script src="js/murder-text.js"></script>
+<script src="js/portraits.js"></script>
+<script src="js/murder-ui.js"></script>
+</body>
+</html>

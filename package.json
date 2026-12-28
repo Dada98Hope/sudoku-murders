@@ -1,0 +1,10 @@
+{
+  "name": "sudoku-murders",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Endless Sudoku and murder mystery logic puzzles that play offline",
+  "scripts": {
+    "test": "node tests/run-all.js",
+    "build": "node scripts/build.js"
+  }
+}
