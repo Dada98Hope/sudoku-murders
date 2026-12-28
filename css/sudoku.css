@@ -1,0 +1,33 @@
+#game { max-width: 1030px; margin: 0 auto; }
+.play { display: grid; grid-template-columns: minmax(0, min(620px, calc(100dvh - 190px))) minmax(280px, 380px); gap: 28px; justify-content: center; align-items: start; }
+.play .left { min-width: 0; }
+.sboard { display: grid; grid-template-columns: repeat(9, 1fr); aspect-ratio: 1; border: 3px solid var(--ink); background: var(--ink); user-select: none; container-type: inline-size; }
+.sboard button { background: var(--card); border: 0; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); padding: 0; border-radius: 0; position: relative; min-width: 0; min-height: 0; aspect-ratio: 1; font-size: 6.6cqw; line-height: 1; color: var(--brand-text); display: grid; place-items: center; }
+.sboard button.br { border-right: 2.5px solid var(--ink); }
+.sboard button.bb { border-bottom: 2.5px solid var(--ink); }
+.sboard button.given { color: var(--ink); font-weight: 700; }
+.sboard button.peer { background: color-mix(in srgb, var(--tint) 55%, var(--card)); }
+.sboard button.same { background: color-mix(in srgb, var(--brand) 32%, var(--card)); }
+.sboard button.focus { background: var(--hl); }
+.sboard button.sel { background: var(--gold); color: #14201b; }
+.sboard button.bad { color: var(--red); text-decoration: underline wavy; text-decoration-thickness: 1px; }
+.sboard button.sel.bad { color: #9c1c08; }
+.sboard button:focus-visible { outline-offset: -3px; z-index: 1; outline-color: var(--ink); }
+.sboard .notes { display: grid; grid-template-columns: repeat(3, 1fr); width: 92%; height: 92%; font-size: 2.7cqw; font-weight: 400; color: var(--soft); align-items: center; justify-items: center; }
+.sboard .sel .notes { color: #14201b; }
+.sboard .notes b { color: var(--ink); background: var(--hl); border-radius: 2px; padding: 0 1px; }
+.pad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.pad button { background: var(--card); border: 1.5px solid var(--line); border-radius: 6px; font-size: 1.9rem; line-height: 1; padding: 12px 0 8px; color: var(--brand-text); }
+.pad button:hover { border-color: var(--brand-text); }
+.pad small { display: block; font-size: .85rem; color: var(--soft); margin-top: 4px; }
+.pad button.done { opacity: .35; }
+.pad.notes button { background: var(--tint); font-size: 1.4rem; }
+.tools { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; }
+.tools .btn { padding-inline: 4px; }
+@media (max-width: 820px) {
+  .wrap { padding-inline: 10px; }
+  .play { grid-template-columns: minmax(0, 620px); gap: 14px; }
+  .pad { grid-template-columns: repeat(9, 1fr); gap: 4px; }
+  .pad button { font-size: 1.6rem; padding: 10px 0 6px; }
+  .pad.notes button { font-size: 1.3rem; }
+}
