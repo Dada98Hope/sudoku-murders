@@ -331,9 +331,9 @@
   }
 
   /* version 2: any age, many more clothes, and jobs that fit any setting. Everything the statements can mention is in `traits`. */
-  function makeCast2(rng, theme, n) {
+  function makeCast2(rng, theme, n, v) {
     const d = D(), used = new Set(), out = [], lasts = rng.shuffle(d.NAMES.last);
-    const jobs = rng.shuffle(theme.jobs), any = rng.shuffle(SM.murderText.fitting(d.JOBS, theme).map((i) => d.JOBS[i]).filter((j) => !theme.jobs.includes(j)));
+    const jobs = rng.shuffle(theme.jobs), any = rng.shuffle(SM.murderText.fitting("JOBS", theme, v).map((i) => d.JOBS[i]).filter((j) => !theme.jobs.includes(j)));
     while (out.length < n) {
       const g = rng.chance(0.5) ? "f" : "m", first = rng.pick(d.NAMES[g]);
       if (used.has(first[0])) continue;
@@ -482,33 +482,35 @@
     return cs;
   }
 
-  /* A code is level, theme, seed: "3AF-K7QX2". Version 1 had a single theme letter, "3F-K7QX2", and those codes
-     still open exactly the case they always did. */
+  /* A code is level, theme, seed: "3EF-K7QX2". Version 1 had a single theme letter, "3F-K7QX2"; version 2 counted its two
+     letters from AA, "3AF-K7QX2"; version 3 counts them from EA. Old codes still open exactly the case they always did. */
+  const FROM = 104;
   const letter = (i) => String.fromCharCode(65 + i);
-  const makeCode = (level, theme, seed, old) => level + (old ? "" : letter((theme / 26) | 0)) + letter(theme % 26) + "-" + seed;
+  const makeCode = (level, theme, seed, v = 3) => { const t = theme + (v === 3 ? FROM : 0); return level + (v === 1 ? "" : letter((t / 26) | 0)) + letter(t % 26) + "-" + seed; };
   function parseCode(code) {
     const s = String(code).trim().toUpperCase().replace(/\s/g, ""), themes = D().THEMES.length;
     const two = /^([1-6])([A-Z])([A-Z])(-?)([A-Z0-9]{3,12})$/.exec(s), one = /^([1-6])([A-Z])(-?)([A-Z0-9]{3,12})$/.exec(s);
     if (two && (two[4] || s.length === 8)) {
       const theme = (two[2].charCodeAt(0) - 65) * 26 + two[3].charCodeAt(0) - 65;
-      if (theme < themes) return { level: +two[1], theme, seed: two[5], old: false };
+      if (theme < D().V2.themes) return { level: +two[1], theme, seed: two[5], v: 2 };
+      if (theme >= FROM && theme - FROM < themes) return { level: +two[1], theme: theme - FROM, seed: two[5], v: 3 };
     }
     if (!one || one[2].charCodeAt(0) - 65 >= D().V1.themes) return null;
-    return { level: +one[1], theme: one[2].charCodeAt(0) - 65, seed: one[4], old: true };
+    return { level: +one[1], theme: one[2].charCodeAt(0) - 65, seed: one[4], v: 1 };
   }
   /* who is in a case and what it is about, without building the puzzle; used to steer away from recent ones */
   function preview(code) {
     const p = parseCode(code), theme = D().THEMES[p.theme];
-    const people = makeCast2(SM.rng("cast:" + code), theme, LEVELS[p.level - 1].n);
-    return { theme, people, story: SM.murderText.story2(SM.rng("story:" + code), theme, people.length) };
+    const people = makeCast2(SM.rng("cast:" + code), theme, LEVELS[p.level - 1].n, p.v);
+    return { theme, people, story: SM.murderText.story2(SM.rng("story:" + code), theme, p.v) };
   }
   function* generate(code) {
-    const p = parseCode(code), full = makeCode(p.level, p.theme, p.seed, p.old), rng = SM.rng("murder:" + full);
-    const lvl = (p.old ? LEVELS : LEVELS2)[p.level - 1], theme = D().THEMES[p.theme], pre = p.old ? null : preview(full);
+    const p = parseCode(code), full = makeCode(p.level, p.theme, p.seed, p.v), rng = SM.rng("murder:" + full);
+    const lvl = (p.v === 1 ? LEVELS : LEVELS2)[p.level - 1], theme = D().THEMES[p.theme], pre = p.v === 1 ? null : preview(full);
     for (let attempt = 1; ; attempt++) {
       const cs = tryCase(rng, theme, lvl, pre && pre.people);
       if (cs) {
-        cs.code = full; cs.level = p.level; cs.theme = theme; cs.attempt = attempt;
+        cs.code = full; cs.v = p.v; cs.level = p.level; cs.theme = theme; cs.attempt = attempt;
         cs.story = pre ? pre.story : SM.murderText.story(rng, cs);
         cs.talk = SM.murderText.talk(SM.rng("talk:" + full), cs);
         return cs;

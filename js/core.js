@@ -85,16 +85,19 @@
     },
   };
 
-  SM.recordWin = function (game, level, seconds, id) {
+  /* a puzzle counts the first time it is solved; says which records it broke */
+  SM.recordWin = function (game, level, seconds, id, score) {
     const all = SM.store.get("stats:" + game, {});
     const s = (all[level] = all[level] || { solved: 0, best: null, ids: [] });
-    if (s.ids.includes(id)) return false;
+    if (s.ids.includes(id)) return { time: false, score: false };
     s.ids = s.ids.concat(id).slice(-200);
     const isBest = s.best === null || seconds < s.best;
     if (isBest) s.best = seconds;
+    const top = !!score && score > (s.score || 0);
+    if (top) s.score = score;
     s.solved++;
     SM.store.set("stats:" + game, all);
-    return isBest;
+    return { time: isBest, score: top };
   };
 
   /* ---------- DOM ---------- */
@@ -102,6 +105,7 @@
   SM.$$ = (sel, el) => Array.from((el || document).querySelectorAll(sel));
   SM.esc = (s) =>
     String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  SM.num = (n) => n.toLocaleString("en-US");
   SM.time = function (sec) {
     sec = Math.floor(sec);
     const h = Math.floor(sec / 3600);

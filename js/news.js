@@ -3,6 +3,12 @@
 (function (root) {
   const SM = (root.SM = root.SM || {}), L = (x) => SM.L(x);
   SM.NEWS = [
+    ["1.6.0", () => [
+      L("43 new settings for murders, 85 in all, and a box to search them."),
+      L("Hundreds of new motives, clues, confessions, secrets and answers."),
+      L("One more question for every suspect, and what happened after the arrest."),
+      L("Murders have a score, and the best one is saved at every rank."),
+    ]],
     ["1.5.0", () => [L("Sudoku remembers your best score at every difficulty.")]],
     ["1.4.0", () => [L("The version number and this list of news are on the start page.")]],
     ["1.3.0", () => [
