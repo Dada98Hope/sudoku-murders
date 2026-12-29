@@ -19,10 +19,13 @@
     }).join("");
     $("#themes").innerHTML = [`<button class="btn" data-theme="-1" aria-pressed="${theme < 0}">${L("Surprise me")}</button>`]
       .concat(D.THEMES.map((t, i) => `<button class="btn" data-theme="${i}" aria-pressed="${theme === i}"><span aria-hidden="true">${t.icon}</span> ${T.themeName(t)}</button>`)).join("");
+    placeNow();
     $("#resume").hidden = !saved || saved.done;
     if (saved) $("#resume").textContent = L("Continue: {x}", { x: saved.titles ? saved.titles[SM.lang] : saved.title });
     window.scrollTo(0, 0);
   }
+
+  const placeNow = () => ($("#placenow").textContent = theme < 0 ? L("Surprise me") : D.THEMES[theme].icon + " " + T.themeName(D.THEMES[theme]));
 
   /* friends and family take over a suspect of the same gender; the logic of the case is untouched */
   const guests = () => store.get("murder:guests", { f: "", m: "" });
@@ -56,6 +59,7 @@
       g.titles = {};
       for (SM.lang of ["en", "cs"]) g.titles[SM.lang] = T.title(cs);
       SM.lang = now;
+      asked = {};
       hint = null; sel = g.done ? -1 : g.pos.indexOf(-1); tool = "place"; focusCell = cs.blocked.indexOf(false);
       $("#busy").hidden = true;
       $("#game").hidden = false;
@@ -71,8 +75,10 @@
 
   /* ---------- drawing ---------- */
   const tok = (p, cls) => `<span class="tok ${p === cs.victim ? "victim " : ""}${cls || ""}">${SM.portrait(cs.people[p])}<b>${esc(cs.people[p].first[0])}</b></span>`;
-  const LOOKS = { glasses: "glasses", hat: "hat", beard: "beard", red: "red hair" };
+  const LOOKS = { glasses: "glasses", hat: "hat", beard: "beard", red: "red hair", blond: "blond hair", grey: "grey hair", bow: "bow tie", scarf: "scarf", beads: "necklace", tie: "tie" };
   const about = (p) => [p.traits[0]].concat(p.traits.slice(1).map((t) => LOOKS[t])).map((t) => L(t)).join(", ");
+  const BUB = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4H20Q21.500 4 21.500 5.500V15Q21.500 16.500 20 16.500H11L6 21V16.500H4Q2.500 16.500 2.500 15V5.500Q2.500 4 4 4Z"/><path d="M7 8.500H17M7 12H14"/></svg>`;
+  const MAG = `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.500" cy="10.500" r="6.500"/><path d="M15.500 15.500L21 21"/></svg>`;
   let cellEls = [], cardEls = [], faceEls = [];
 
   function build() {
@@ -105,10 +111,12 @@
     const facts = cs.clues.filter((q) => q.p < 0);
     $("#facts").innerHTML = `<h2>${L("Detective's notes")}</h2><ul>${[{ t: "count", p: cs.victim, k: 1, rule: true }].concat(facts).map((q, i) => `<li data-f="${i}">${esc(T.clue(cs, q))}</li>`).join("")}</ul>`;
     const order = cs.people.map((_, i) => i).sort((a, b) => (b === cs.victim) - (a === cs.victim) || cs.people[a].first.localeCompare(cs.people[b].first));
-    $("#people").innerHTML = order.map((p) => `<button class="person" data-p="${p}">${tok(p)}<span class="who">${esc(T.full(cs.people[p]))}<small>${who(p)} (${about(cs.people[p])})</small></span>${says(p)}</button>`).join("");
+    $("#people").innerHTML = order.map((p) => `<div class="pcard"><button class="person" data-p="${p}">${tok(p)}<span class="who">${esc(T.full(cs.people[p]))}<small>${who(p)}${age(p)} (${about(cs.people[p])})</small></span>${says(p)}</button>${askBtn(p)}</div>`).join("");
     $("#faces").innerHTML = order.map((p) => `<button data-p="${p}" aria-label="${esc(cs.people[p].first)}">${tok(p)}</button>`).join("");
     cardEls = $$(".person"); faceEls = $$("#faces button");
   }
+  const age = (p) => (cs.people[p].age ? ", " + cs.people[p].age : "");
+  const askBtn = (p) => { const x = p === cs.victim ? L("Examine the body") : L("Question {x}", { x: cs.people[p].first }); return `<button class="ask" data-ask="${p}" aria-label="${esc(x)}" title="${esc(x)}">${p === cs.victim ? MAG : BUB}</button>`; };
   const who = (p) => (p === cs.victim ? L("the victim") : esc(T.role(cs, p)));
   const quote = (s) => (SM.lang === "cs" ? "„" + s + "“" : "“" + s + "”");
   const said = (p) => cs.clues.filter((q) => q.p === p);
@@ -140,7 +148,7 @@
     cardEls.forEach((el) => { const qs = said(+el.dataset.p); $$("li", el).forEach((li, i) => (li.className = qs[i] ? verdict(qs[i]) : "")); });
     const facts = [{ t: "count", p: cs.victim, k: 1 }].concat(cs.clues.filter((q) => q.p < 0));
     $$("#facts li").forEach((li, i) => (li.className = verdict(facts[i])));
-    $("#says").innerHTML = sel < 0 ? L("Choose someone to see what they said.") : `<b>${esc(cs.people[sel].first)}</b>, ${who(sel)} (${about(cs.people[sel])}). ${sel === cs.victim && !said(sel).length ? esc(T.clue(cs, { t: "count", p: cs.victim, k: 1 })) : said(sel).map((q) => `<span style="${verdict(q) === "no" ? "color:var(--red)" : ""}">${esc(T.clue(cs, q))}</span>`).join(" ")}`;
+    $("#says").innerHTML = sel < 0 ? L("Choose someone to see what they said.") : `${askBtn(sel)}<b>${esc(cs.people[sel].first)}</b>, ${who(sel)}${age(sel)} (${about(cs.people[sel])}). ${sel === cs.victim && !said(sel).length ? esc(T.clue(cs, { t: "count", p: cs.victim, k: 1 })) : said(sel).map((q) => `<span style="${verdict(q) === "no" ? "color:var(--red)" : ""}">${esc(T.clue(cs, q))}</span>`).join(" ")}`;
     $$("[data-tool]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.tool === tool));
     $("#undo").disabled = !g.undo.length || g.done;
     $("#redo").disabled = !g.redo.length || g.done;
@@ -238,6 +246,34 @@
     else change(() => put(h.person, h.cell));
   });
 
+  /* ---------- questioning ---------- */
+  const ASK = [
+    ["Where were you?", (p) => T.line(cs, "LEADS", p) + " " + said(p).map((q) => T.clue(cs, q)).join(" "), true],
+    ["How did you know {x}?", (p) => T.line(cs, "LINKS", p)], ["What were you doing?", (p) => T.line(cs, "DOINGS", p)],
+    ["Who do you suspect?", (p) => T.line(cs, "GOSSIP", p)], ["Are you hiding something?", (p) => T.line(cs, "NERVES", p)],
+  ];
+  const TEXTS = (p) => [L("Where were you?"), L("How did you know {x}?", { x: cs.people[cs.victim].first }), L("What were you doing?"), L("Who do you suspect?"), L("Are you hiding something?")].map((x) => T.gen(cs.people[p].g, x));
+  let asked = {}, talking = -1;
+  function question(p) {
+    const P = cs.people[p], body = p === cs.victim, wear = T.outfit(cs, p), heard = asked[p] || (asked[p] = []), qs = TEXTS(p);
+    talking = p;
+    const top = `<div class="askhead">${tok(p)}<div><h2>${esc(T.full(P))}</h2><p>${who(p)}${age(p)}</p>${wear ? `<p>${esc(L("Wearing: {o}.", { o: wear }))}</p>` : ""}${body || heard.length > 2 ? `<p>${esc(L("In the pockets: {o}.", { o: T.line(cs, "CARRY", p) }))}</p>` : ""}</div></div>`;
+    const facts = [T.found(cs), L("The weapon: {o}.", { o: T.weapon(cs) }), T.clue(cs, { t: "count", p, k: 1 })].concat(said(p).map((q) => T.clue(cs, q))).filter(Boolean);
+    const main = body ? `<ul>${facts.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>`
+      : `<div class="talk" aria-live="polite">${heard.map((i) => `<p class="q">${esc(qs[i])}</p><p class="a ${ASK[i][2] ? "fact" : ""}">${quote(esc(ASK[i][1](p)))}</p>`).join("")}</div><div class="qs">${ASK.map((_, i) => (heard.includes(i) ? "" : `<button class="btn" data-q="${i}">${esc(qs[i])}</button>`)).join("")}</div>`;
+    $("#askbox").innerHTML = top + main + `<div class="row"><button class="btn main" data-close>${L("Done")}</button></div>`;
+    if (!$("#askdlg").open) $("#askdlg").showModal();
+  }
+  $("#askbox").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-q]");
+    if (!b) return;
+    asked[talking].push(+b.dataset.q);
+    question(talking);
+    const next = $(".qs .btn") || $("#askbox .btn.main");
+    next.focus({ preventScroll: true });
+    $("#askbox .row").scrollIntoView({ block: "nearest" });
+  });
+
   /* ---------- the accusation ---------- */
   function accuse() {
     if (g.done) return confession();
@@ -250,7 +286,7 @@
     $("#accusedlg").showModal();
   }
   function confession() {
-    $("#accusebox").innerHTML = `${tok(cs.killer, "culprit")}<h2>${esc(L("{x} did it", { x: T.full(cs.people[cs.killer]) }))}</h2>${T.ending(cs).map((x) => `<p>${esc(x)}</p>`).join("")}<h3>${L("Case closed in {t}", { t: SM.time(g.time) })}</h3><p>${L("Hints: {h}. False accusations: {w}.", { h: g.hints, w: g.wrong })}</p><div class="row"><button class="btn main" data-again="${cs.level}">${L("Next case")}</button>${cs.level < 6 ? `<button class="btn" data-again="${cs.level + 1}">${L("Get promoted")}</button>` : ""}<button class="btn" data-close>${L("Back to the scene")}</button></div>`;
+    $("#accusebox").innerHTML = `${tok(cs.killer, "culprit")}<h2>${esc(L("{x} did it", { x: T.full(cs.people[cs.killer]) }))}</h2>${T.ending(cs).map((x) => `<p>${esc(x)}</p>`).join("")}<h3>${L("What the others were hiding")}</h3><ul>${T.secrets(cs).map((x) => `<li>${esc(x)}</li>`).join("")}</ul><h3>${L("Case closed in {t}", { t: SM.time(g.time) })}</h3><p>${L("Hints: {h}. False accusations: {w}.", { h: g.hints, w: g.wrong })}</p><div class="row"><button class="btn main" data-again="${cs.level}">${L("Next case")}</button>${cs.level < 6 ? `<button class="btn" data-again="${cs.level + 1}">${L("Get promoted")}</button>` : ""}<button class="btn" data-close>${L("Back to the scene")}</button></div>`;
     if (!$("#accusedlg").open) $("#accusedlg").showModal();
   }
   $("#accusebox").addEventListener("click", (e) => {
@@ -273,25 +309,32 @@
   });
 
   /* ---------- wiring ---------- */
-  const fresh = (level) => make(M.makeCode(level, theme >= 0 ? theme : Math.floor(Math.random() * D.THEMES.length), SM.randomCode(5)));
+  function fresh(level) {
+    const mem = store.get("murder:recent", {}), code = SM.murderFresh(level, theme, mem, () => SM.randomCode(5));
+    store.set("murder:recent", mem);
+    make(code);
+  }
   document.addEventListener("click", (e) => {
-    const lv = e.target.closest("[data-level]"), ag = e.target.closest("[data-again]"), th = e.target.closest("[data-theme]"), pp = e.target.closest("[data-p]"), tl = e.target.closest("[data-tool]");
+    const lv = e.target.closest("[data-level]"), ag = e.target.closest("[data-again]"), th = e.target.closest("[data-theme]"), pp = e.target.closest("[data-p]"), tl = e.target.closest("[data-tool]"), ak = e.target.closest("[data-ask]");
+    if (ak) return question(+ak.dataset.ask);
     if (lv) fresh(+lv.dataset.level);
     if (ag) { $("#accusedlg").close(); fresh(+ag.dataset.again); }
-    if (th) { theme = +th.dataset.theme; $$("[data-theme]").forEach((b) => b.setAttribute("aria-pressed", b === th)); }
+    if (th) { theme = +th.dataset.theme; $$("[data-theme]").forEach((b) => b.setAttribute("aria-pressed", b === th)); placeNow(); $("#places").open = false; }
     if (pp && !g.done) { sel = +pp.dataset.p; draw(); }
     if (tl) { tool = tl.dataset.tool; draw(); }
   });
   $("#resume").onclick = () => { const s = store.get("murder:game"); make(s.code, s); };
   $("#daily").onclick = () => {
-    const day = SM.today(), r = SM.rng("daily" + day);
-    make(M.makeCode([3, 1, 2, 3, 4, 5, 6][new Date().getDay()], r.int(D.THEMES.length), "DAY" + day.replace(/-/g, "")), null, "Today's case");
+    /* a different place every day until all have been used */
+    const day = SM.today(), t = new Date(), nth = Math.round(Date.UTC(t.getFullYear(), t.getMonth(), t.getDate()) / 864e5), all = D.THEMES.length;
+    const place = SM.rng("days" + Math.floor(nth / all)).shuffle(D.THEMES.map((_, i) => i))[nth % all];
+    make(M.makeCode([3, 1, 2, 3, 4, 5, 6][t.getDay()], place, "DAY" + day.replace(/-/g, "")), null, "Today's case");
   };
   $("#codeform").onsubmit = (e) => {
     e.preventDefault();
     const p = M.parseCode($("#code").value);
-    if (p) make(M.makeCode(p.level, p.theme, p.seed));
-    else SM.toast(L("A code looks like 3F-K7QX2: a level from 1 to 6, a letter from A to {z}, then the case.", { z: String.fromCharCode(64 + D.THEMES.length) }));
+    if (p) make(M.makeCode(p.level, p.theme, p.seed, p.old));
+    else SM.toast(L("A code looks like 3AF-K7QX2: a level from 1 to 6, two letters for the place, then the case."));
   };
   for (const k of ["f", "m"]) {
     $("#g" + k).value = guests()[k];
@@ -337,6 +380,7 @@
     build();
     draw();
     info(focusCell);
+    if ($("#askdlg").open) question(talking);
   };
   showStart();
 })();
