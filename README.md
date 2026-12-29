@@ -1,6 +1,6 @@
 # Sudoku & Murders
 
-Two endless puzzle games in English and Czech. **Sudoku** has seven difficulties, graded by the hardest technique a grid needs. **Murders** are logic cases: place everyone on the floor plan from their statements, and whoever was alone with the victim did it. There are 42 settings, suspects you can question, and 34 colour themes. Plain HTML, no server, works offline, progress stays in the browser.
+Two endless puzzle games in English and Czech. **Sudoku** has seven difficulties, graded by the hardest technique a grid needs. **Murders** are logic cases: place everyone on the floor plan from their statements, and whoever was alone with the victim did it. There are 42 settings, suspects you can question, and 35 colour themes. Plain HTML, no server, works offline, progress stays in the browser.
 
 Play it at https://dada98hope.github.io/sudoku-murders/, or download the folder and open `index.html`. On a phone, open the address and add it to the home screen.
 

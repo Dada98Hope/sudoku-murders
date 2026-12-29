@@ -134,6 +134,9 @@
 
   /* ---------- dialogs ---------- */
   if (typeof document !== "undefined") document.addEventListener("click", (e) => {
+    /* the "…" menu on phones */
+    const nav = SM.$(".top nav");
+    if (nav) nav.classList.toggle("open", !!e.target.closest("[data-more]") && !nav.classList.contains("open"));
     const closer = e.target.closest("[data-close]");
     if (closer) closer.closest("dialog").close();
     if (e.target.tagName === "DIALOG" && !e.target.hasAttribute("data-sticky")) e.target.close();

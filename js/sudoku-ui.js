@@ -1,7 +1,10 @@
 (function () {
   const { $, $$, store, esc, L } = SM, S = SM.sudoku;
   const opts = Object.assign({ mistakes: true, same: true, tidy: true }, store.get("sudoku:opts", {}));
-  let g = null, sel = 40, noteMode = false, hint = null, cancel = null;
+  let g = null, sel = 40, noteMode = false, hint = null, cancel = null, paused = false;
+  /* quick entry: a digit is locked and every tapped square gets it */
+  let fast = store.get("sudoku:fast", false), lock = 0;
+  const limited = () => opts.mistakes && (opts.limit === undefined ? document.documentElement.dataset.skin === "night" : opts.limit);
 
   /* ---------- start screen ---------- */
   function showStart() {
@@ -32,6 +35,10 @@
     g = game;
     hint = null;
     noteMode = false;
+    paused = false;
+    lock = 0;
+    g.score = g.score || 0; g.paid = g.paid || []; g.last = g.last || g.time;
+    g.miss = Math.min(g.miss || 0, limited() ? 2 : 999);
     sel = Math.max(0, g.val.indexOf(0));
     $("#start").hidden = $("#busy").hidden = true;
     $("#game").hidden = $("#menu").hidden = false;
@@ -43,8 +50,8 @@
   }
   function heading() {
     const level = L(S.LEVELS[g.level - 1].name), code = L("code {x}", { x: g.level + "-" + g.seed });
-    $("#gtitle").textContent = g.label ? L(g.label) : level;
-    $("#gmeta").textContent = g.label ? level + ", " + code : code;
+    $("#gtitle").textContent = level;
+    $("#gmeta").textContent = (g.label ? L(g.label) + ", " : "") + code;
   }
   const save = () => store.set("sudoku:game", g);
 
@@ -55,7 +62,7 @@
   const cells = $$("button", board), keys = $$("button", pad);
 
   function draw() {
-    const v = g.val[sel], sees = S.SEES[sel];
+    const v = fast && lock ? lock : g.val[sel], sees = S.SEES[sel];
     const focus = hint ? new Set(hint.show) : null;
     cells.forEach((el, i) => {
       const d = g.val[i], t = el.classList;
@@ -73,24 +80,38 @@
       el.setAttribute("aria-label", L("row {r}, column {c}", { r: S.ROW[i] + 1, c: S.COL[i] + 1 }) + ", " + (d ? d + (g.puzzle[i] ? " " + L("given") : "") : g.notes[i] ? L("Notes") + " " + S.digits(g.notes[i]).join(" ") : L("empty")));
     });
     keys.forEach((el, k) => {
-      const left = 9 - g.val.filter((d) => d === k + 1).length;
+      const left = 9 - g.val.filter((d, i) => d === k + 1 && (!opts.mistakes || d === g.solution[i])).length;
+      if (left <= 0 && lock === k + 1) lock = 0;
       el.classList.toggle("done", left <= 0);
-      $("small", el).textContent = left > 0 ? (innerWidth <= 820 ? left : L("{n} left", { n: left })) : L("done");
+      el.classList.toggle("lock", fast && lock === k + 1);
+      $("small", el).textContent = left > 0 ? left : "";
       el.setAttribute("aria-label", L(noteMode ? "Notes" : "Place") + " " + (k + 1));
     });
     pad.classList.toggle("notes", noteMode);
     $("#notes").setAttribute("aria-pressed", noteMode);
+    $("#pen").textContent = noteMode ? "ON" : "OFF";
+    $("#fast").setAttribute("aria-checked", fast);
+    $("#fastnote").textContent = !fast ? "" : lock ? L("Tap squares for {d}", { d: lock }) : L("Choose a digit");
+    $("#score").hidden = $("#miss").hidden = !opts.mistakes;
+    $("#score").textContent = L("Score: {n}", { n: g.score.toLocaleString("en-US") });
+    $("#miss").textContent = L("Mistakes: {n}", { n: g.miss + (limited() ? "/3" : "") });
+    $("#limit").checked = !!limited();
+    $("#paused").hidden = !paused;
+    $("#game").classList.toggle("stopped", paused);
+    $("#pause").classList.toggle("on", paused);
     $("#undo").disabled = !g.undo.length || g.done;
-    $("#redo").disabled = !g.redo.length || g.done;
+    $("#redo").hidden = !g.redo.length || g.done;
     for (const id of ["#hint", "#erase", "#auto"]) $(id).disabled = g.done;
-    $("#clock").textContent = SM.time(g.time);
+    $("#clock").textContent = clock();
     drawHint();
   }
+
+  const clock = () => (g.time < 600 ? "0" : "") + SM.time(g.time);
 
   /* ---------- moves ---------- */
   const snap = () => ({ val: g.val.slice(), notes: g.notes.slice() });
   function change(fn) {
-    if (g.done) return;
+    if (g.done || paused) return;
     const before = snap();
     fn();
     if (before.val.join() === g.val.join() && before.notes.join() === g.notes.join()) return;
@@ -108,17 +129,26 @@
     g.notes[c] = 0;
     if (opts.tidy) S.PEERS[c].forEach((p) => (g.notes[p] &= ~S.bit(d)));
   }
+  /* quicker answers and harder levels are worth more; each square pays once */
+  function judge(c, d) {
+    if (d !== g.solution[c]) return void g.miss++;
+    if (g.paid.includes(c)) return;
+    g.paid.push(c);
+    g.score += g.level * (50 + Math.max(0, 90 - (g.time - g.last)));
+    g.last = g.time;
+  }
   function press(d, asNote) {
-    if (g.puzzle[sel]) return;
+    if (g.puzzle[sel] || paused || g.done) return;
     change(() => {
       if (asNote) { if (!g.val[sel]) g.notes[sel] ^= S.bit(d); }
       else if (g.val[sel] === d) g.val[sel] = 0;
-      else setDigit(sel, d);
+      else { setDigit(sel, d); judge(sel, d); }
     });
+    if (limited() && g.miss >= 3 && !g.done) $("#lostdlg").showModal();
   }
   const erase = () => { if (!g.puzzle[sel]) change(() => { g.val[sel] = 0; g.notes[sel] = 0; }); };
   function travel(from, to) {
-    if (!g[from].length || g.done) return;
+    if (!g[from].length || g.done || paused) return;
     g[to].push(snap());
     Object.assign(g, g[from].pop());
     hint = null;
@@ -129,7 +159,7 @@
 
   /* ---------- hints ---------- */
   function askHint() {
-    if (g.done) return;
+    if (g.done || paused) return;
     if (hint) { hint.open = true; return draw(); }
     g.hints++;
     const wrong = g.val.map((d, i) => i).filter((i) => g.val[i] && g.val[i] !== g.solution[i]);
@@ -179,7 +209,7 @@
     save();
     draw();
     const next = Math.min(7, g.level + 1);
-    $("#win").innerHTML = `<h2>${L("Solved!")}</h2><p>${L(S.LEVELS[g.level - 1].name)}, <b>${SM.time(g.time)}</b>, ${g.hints ? SM.plural(g.hints, L("hint|hints")) : L("no hints")}.${best ? " " + L("That's your best time at this level.") : ""}</p><div class="row"><button class="btn main" data-again="${g.level}">${L("Another one")}</button>${next > g.level ? `<button class="btn" data-again="${next}">${L("Try harder: {x}", { x: L(S.LEVELS[next - 1].name) })}</button>` : ""}<button class="btn" data-close>${L("Look at the grid")}</button></div>`;
+    $("#win").innerHTML = `<h2>${L("Solved!")}</h2><p>${L(S.LEVELS[g.level - 1].name)}, <b>${SM.time(g.time)}</b>, ${g.hints ? SM.plural(g.hints, L("hint|hints")) : L("no hints")}.${opts.mistakes ? " " + L("Score: {n}", { n: g.score.toLocaleString("en-US") }) + ". " + L("Mistakes: {n}", { n: g.miss }) + "." : ""}${best ? " " + L("That's your best time at this level.") : ""}</p><div class="row"><button class="btn main" data-again="${g.level}">${L("Another one")}</button>${next > g.level ? `<button class="btn" data-again="${next}">${L("Try harder: {x}", { x: L(S.LEVELS[next - 1].name) })}</button>` : ""}<button class="btn" data-close>${L("Look at the grid")}</button></div>`;
     $("#windlg").showModal();
   }
 
@@ -200,18 +230,29 @@
   };
   $("#menu").onclick = showStart;
   $("#help").onclick = () => $("#helpdlg").showModal();
-  board.addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) { sel = +b.dataset.c; draw(); } });
-  pad.addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) press(+b.dataset.d, noteMode); });
+  board.addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b || paused) return; sel = +b.dataset.c; const d = g.val[sel]; if (fast && lock && !g.done && !g.puzzle[sel] && (!d || (opts.mistakes && d !== g.solution[sel]))) press(lock, noteMode); draw(); });
+  pad.addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b || paused) return; const d = +b.dataset.d; if (!fast) return press(d, noteMode); lock = lock === d ? 0 : d; draw(); });
+  $("#fast").onclick = () => { fast = !fast; lock = 0; store.set("sudoku:fast", fast); draw(); };
+  $("#pause").onclick = $("#paused").onclick = () => { if (g.done) return; paused = !paused; hint = null; draw(); };
+  $("#lostdlg").addEventListener("close", () => { if (g.miss >= 3) { g.miss = 2; draw(); save(); } });
+  $("#lostrestart").onclick = () => { startOver(); $("#lostdlg").close(); };
+  $("#lostnew").onclick = () => { $("#lostdlg").close(); showStart(); };
+  SM.onLook = () => { if (g && !$("#game").hidden) draw(); };
   $("#notes").onclick = () => { noteMode = !noteMode; draw(); };
   $("#erase").onclick = erase;
   $("#undo").onclick = () => travel("undo", "redo");
   $("#redo").onclick = () => travel("redo", "undo");
   $("#hint").onclick = askHint;
   $("#auto").onclick = () => change(() => g.val.forEach((d, i) => { if (!d) g.notes[i] = g.notes[i] ? g.notes[i] & cands(i) : cands(i); }));
-  $("#restart").onclick = () => {
-    if (g.done) return open(Object.assign(g, { val: g.puzzle.slice(), notes: new Array(81).fill(0), time: 0, hints: 0, done: false, undo: [], redo: [] }));
+  const zero = { time: 0, hints: 0, done: false, score: 0, miss: 0, paid: [], last: 0 };
+  const startOver = () => {
+    if (g.done) return open(Object.assign(g, { val: g.puzzle.slice(), notes: new Array(81).fill(0), undo: [], redo: [] }, zero));
+    Object.assign(g, { score: 0, miss: 0, paid: [], last: g.time });
     change(() => { g.val = g.puzzle.slice(); g.notes = new Array(81).fill(0); });
+    draw();
+    save();
   };
+  $("#restart").onclick = startOver;
   $$("[data-opt]").forEach((el) => {
     el.checked = opts[el.dataset.opt];
     el.onchange = () => { opts[el.dataset.opt] = el.checked; store.set("sudoku:opts", opts); draw(); };
@@ -236,7 +277,7 @@
     else if (k.toLowerCase() === "h") askHint();
   });
   setInterval(() => {
-    if (g && !g.done && !$("#game").hidden && !document.hidden) { g.time++; $("#clock").textContent = SM.time(g.time); if (g.time % 5 === 0) save(); }
+    if (g && !g.done && !paused && !$("dialog[open]") && !$("#game").hidden && !document.hidden) { g.time++; $("#clock").textContent = clock(); if (g.time % 5 === 0) save(); }
   }, 1000);
   SM.onLang = () => {
     if ($("#game").hidden) { if ($("#busy").hidden) showStart(); return; }

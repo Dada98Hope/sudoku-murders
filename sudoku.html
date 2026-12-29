@@ -19,6 +19,7 @@
 </head>
 <body class="blue">
 <header class="top"><a class="home" href="index.html" data-t>Sudoku &amp; Murders</a>
+  <button class="more" data-more data-t-aria-label aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>
   <nav><button id="menu" hidden data-t>New puzzle</button><button id="help" data-t>How to play</button><a class="other" href="murder.html" data-t>Murders</a><button data-lang></button><button data-pick-look data-t>Look</button></nav></header>
 <main class="wrap">
   <section class="start" id="start">
@@ -33,18 +34,18 @@
   </section>
   <section class="busy" id="busy" hidden><i></i><p id="busytext" role="status"></p></section>
   <section id="game" hidden>
-    <div class="gamebar"><h1 id="gtitle"></h1><span class="meta" id="gmeta"></span><span class="clock" id="clock">0:00</span></div>
+    <div class="sbar"><p class="score" id="score"></p><span id="miss"></span><h1 id="gtitle"></h1><span class="time"><span id="clock">0:00</span><button id="pause" data-t-aria-label aria-label="Pause"><i></i></button></span></div>
     <div class="play">
-      <div class="left"><div class="sboard" id="board" role="group" data-t-aria-label aria-label="Sudoku grid"></div></div>
-      <div>
+      <div class="left"><div class="sboard" id="board" role="group" data-t-aria-label aria-label="Sudoku grid"></div><button class="paused" id="paused" hidden><b></b><span data-t>Paused. Tap to continue.</span></button></div>
+      <div class="right">
+        <div class="quick"><button id="redo" data-t>Redo</button><span id="fastnote"></span><button class="switch" id="fast" role="switch" aria-checked="false" data-t-aria-label aria-label="Quick entry"><i><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M9.500 1.500L3.500 9H7.500L6.500 14.500L12.500 7H8.500Z"/></svg></i></button></div>
+        <div class="tools"><button class="tl" id="undo"><svg class="ic" viewBox="0 0 32 32" aria-hidden="true"><path d="M5 5V12H12"/><path d="M5.800 11.500A11.500 11.500 0 1 1 4.500 16"/></svg><span data-t>Undo</span></button><button class="tl" id="erase"><svg class="ic" viewBox="0 0 32 32" aria-hidden="true"><path d="M18.500 4.500L27.500 13.500L14 27H9L4.500 22.500V18.500Z"/><path d="M11 12L20 21"/></svg><span data-t>Erase</span></button><button class="tl" id="auto"><svg class="ic" viewBox="0 0 32 32" aria-hidden="true"><path d="M22 4L28 10L12 26L5 27L6 20Z"/><path d="M17.500 11L13.500 16.500H18L14 21.500"/><path d="M19 27H28M22 23H28"/></svg><em class="inf">∞</em><span data-t>Fast pencil</span></button><button class="tl" id="notes" aria-pressed="false"><svg class="ic" viewBox="0 0 32 32" aria-hidden="true"><path d="M22 4L28 10L12 26L5 27L6 20Z"/><path d="M18 8L24 14"/></svg><em id="pen">OFF</em><span data-t>Pencil</span></button><button class="tl" id="hint"><svg class="ic" viewBox="0 0 32 32" aria-hidden="true"><path d="M12 23.500C12 20 7 18.500 7 12.500A9 9 0 0 1 25 12.500C25 18.500 20 20 20 23.500Z"/><path d="M12.500 27H19.500M14 30H18M13 13L16 16L19 13"/></svg><em class="inf">∞</em><span data-t>Hint</span></button></div>
         <div class="pad" id="pad"></div>
-        <div class="tools">
-          <button class="btn" id="notes" aria-pressed="false" data-t>Notes</button><button class="btn" id="erase" data-t>Erase</button><button class="btn" id="hint" data-t>Hint</button>
-          <button class="btn" id="undo" data-t>Undo</button><button class="btn" id="redo" data-t>Redo</button><button class="btn" id="auto" data-t>Fill notes</button>
-        </div>
         <div class="hintbox" id="hintbox" hidden aria-live="polite"></div>
         <details class="opts"><summary data-t>Options</summary>
-          <label><input type="checkbox" data-opt="mistakes"> <span data-t>Mark wrong digits in red</span></label>
+          <p id="gmeta"></p>
+          <label><input type="checkbox" data-opt="limit" id="limit"> <span data-t>Stop after 3 mistakes</span></label>
+          <label><input type="checkbox" data-opt="mistakes"> <span data-t>Mark wrong digits in red, and keep score</span></label>
           <label><input type="checkbox" data-opt="same"> <span data-t>Highlight matching digits</span></label>
           <label><input type="checkbox" data-opt="tidy"> <span data-t>Clear notes when I place a digit</span></label>
           <button class="btn" id="restart" data-t>Start this grid over</button>
@@ -57,13 +58,15 @@
   <h2 data-t>How to play Sudoku</h2>
   <p data-t>Fill the grid so that every row, every column and every 3×3 box contains the digits 1 to 9 once each.</p>
   <h3 data-t>Placing digits</h3>
-  <p data-t>Click a square, then a digit. Turn on <b>Notes</b> to pencil in digits you're still considering.</p>
+  <p data-t>Click a square, then a digit. Turn on <b>Pencil</b> to note digits you're still considering. <b>Fast pencil</b> fills in every note that is still possible.</p>
+  <p data-t>The <b>lightning switch</b> turns it round: choose a digit first, then tap every square where it belongs.</p>
   <h3 data-t>When you're stuck</h3>
   <p data-t><b>Hint</b> first tells you which technique to look for and where. Ask again and it explains the step.</p>
   <h3 data-t>Keyboard</h3>
   <ul><li data-t>Arrow keys move, 1 to 9 place a digit</li><li data-t>N switches notes, Shift + digit writes one note</li><li data-t>Backspace erases, H gives a hint</li><li data-t>Ctrl or ⌘ + Z undoes, with Shift it redoes</li></ul>
   <div class="row"><button class="btn main" data-close data-t>Got it</button></div>
 </div></dialog>
+<dialog id="lostdlg"><div class="dlg"><h2 data-t>Three mistakes</h2><p data-t>That would be the end of the game. Or was that last one just a slip?</p><div class="row"><button class="btn main" data-close data-t>Second chance</button><button class="btn" id="lostrestart" data-t>Start this grid over</button><button class="btn" id="lostnew" data-t>New puzzle</button></div></div></dialog>
 <dialog id="windlg"><div class="dlg" id="win"></div></dialog>
 <script src="js/lang-cs.js"></script>
 <script src="js/i18n.js"></script>

@@ -19,6 +19,7 @@
 </head>
 <body>
 <header class="top"><a class="home" href="index.html" data-t>Sudoku &amp; Murders</a>
+  <button class="more" data-more data-t-aria-label aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>
   <nav><button id="menu" hidden data-t>New case</button><button id="help" data-t>How to play</button><a class="other" href="sudoku.html" data-t>Sudoku</a><button data-lang></button><button data-pick-look data-t>Look</button></nav></header>
 <main class="wrap">
   <section class="start" id="start">
@@ -44,11 +45,11 @@
         <div class="mwrap"><span></span><div class="mcols" id="cols" aria-hidden="true"></div><div class="mrows" id="rows" aria-hidden="true"></div><div class="mboard" id="board" role="group" data-t-aria-label aria-label="Floor plan"></div></div>
         <div class="compass"><span id="info"></span><span data-t>North is up</span></div>
         <div class="strip"><div class="faces" id="faces"></div><div class="says" id="says"></div></div>
+        <button class="btn main" id="accuse"></button>
         <div class="mtools" role="group" data-t-aria-label aria-label="Tools">
-          <button class="btn" data-tool="place" data-t>Place</button><button class="btn" data-tool="maybe" data-t>Maybe</button><button class="btn" data-tool="x" data-t>Rule out</button>
-          <button class="btn" id="undo" data-t>Undo</button><button class="btn" id="redo" data-t>Redo</button><button class="btn" id="hint" data-t>Hint</button>
+          <div class="modes"><button data-tool="place" data-t>Place</button><button data-tool="maybe" data-t>Maybe</button><button data-tool="x" data-t>Rule out</button></div>
+          <button class="tl" id="undo" data-t-aria-label aria-label="Undo"><svg class="ic" viewBox="0 0 32 32" aria-hidden="true"><path d="M5 5V12H12"/><path d="M5.800 11.500A11.500 11.500 0 1 1 4.500 16"/></svg><span data-t>Undo</span></button><button class="tl" id="redo" data-t-aria-label aria-label="Redo"><svg class="ic" viewBox="0 0 32 32" aria-hidden="true"><path d="M27 5V12H20"/><path d="M26.200 11.500A11.500 11.500 0 1 0 27.500 16"/></svg><span data-t>Redo</span></button><button class="tl" id="hint" data-t-aria-label aria-label="Hint"><svg class="ic" viewBox="0 0 32 32" aria-hidden="true"><path d="M12 23.500C12 20 7 18.500 7 12.500A9 9 0 0 1 25 12.500C25 18.500 20 20 20 23.500Z"/><path d="M12.500 27H19.500M14 30H18M13 13L16 16L19 13"/></svg><span data-t>Hint</span></button>
         </div>
-        <button class="btn main" id="accuse" style="width:100%;margin-top:8px"></button>
         <div class="hintbox" id="hintbox" hidden aria-live="polite"></div>
         <details class="opts"><summary data-t>Options</summary>
           <label><input type="checkbox" data-opt="check"> <span data-t>Tick off statements as they fit</span></label>
