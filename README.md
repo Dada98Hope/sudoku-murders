@@ -22,6 +22,7 @@ GitHub Pages serves the `gh-pages` branch, which holds only the contents of `dis
 - `js/murder-data.js` holds the first 20 settings and the first story lines, with their Czech in `js/murder-cs.js`. `js/murder-more.js` (settings) and `js/murder-people.js` (names, clothes, stories, dialogue) add the rest, with both languages on one line.
 - `js/murder-fresh.js` picks the next case: every setting comes up once before any returns, and it avoids recent motives, clues and names.
 - `js/looks.js` holds the colour themes.
+- `js/news.js` holds the version and the What's new list. Add an entry there and update `package.json` for every release.
 - `js/lang-cs.js` is the Czech interface. The English text is the key: `L("Hint")`.
 - A puzzle code always gives the same puzzle, in both languages. Changing the generators or the order or length of the data lists changes what old codes open, including a case someone has in progress. Codes with one letter (`3F-K7QX2`) come from version 1 and use the list lengths frozen in `D.V1`; codes with two (`3AF-K7QX2`) use the full lists. Before making a list longer, freeze the current lengths the same way.
 

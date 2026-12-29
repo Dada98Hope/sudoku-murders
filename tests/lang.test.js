@@ -1,9 +1,10 @@
 // node tests/lang.test.js   Every English text needs a Czech one, and the Czech lists must match the English.
 const fs = require("fs"), path = require("path"), read = (f) => fs.readFileSync(path.join(__dirname, "..", f), "utf8");
-["core", "looks", "lang-cs", "i18n", "murder-data", "murder-cs", "murder-more", "murder-people", "murder-engine", "murder-text", "sudoku-engine"].forEach((f) => require("../js/" + f + ".js"));
+["core", "looks", "lang-cs", "i18n", "murder-data", "murder-cs", "murder-more", "murder-people", "murder-engine", "murder-text", "sudoku-engine", "news"].forEach((f) => require("../js/" + f + ".js"));
 const SM = globalThis.SM, D = SM.murderData, C = SM.murderCs, need = new Set();
 let bad = 0;
 const fail = (...a) => { bad++; console.log("BAD", ...a); };
+if (SM.VERSION !== require("../package.json").version) fail("js/news.js and package.json have different versions");
 for (const f of ["index.html", "sudoku.html", "murder.html"]) {
   const s = read(f);
   for (const m of s.matchAll(/<(\w+)[^>]*? data-t>([\s\S]*?)<\/\1>/g)) need.add(m[2].replace(/\s+/g, " ").trim());

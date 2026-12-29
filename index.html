@@ -34,13 +34,17 @@
   </div>
   <div class="install" id="install" hidden><img src="icons/icon-192.png" alt="" width="64" height="64"><div><h2 data-t>Put it on your home screen</h2><p id="installhow"></p><button class="btn main" id="installgo" data-t>Install</button></div></div>
   <p class="homefoot" data-t>Works without internet. Progress is saved in this browser.</p>
+  <p class="homefoot"><button id="version"></button></p>
 </main>
+<dialog id="newsdlg"><div class="dlg" id="news"></div></dialog>
 <script src="js/lang-cs.js"></script>
 <script src="js/i18n.js"></script>
+<script src="js/news.js"></script>
 <script src="js/install.js"></script>
 <script>
   SM.onLang = () => {
     SM.showInstall();
+    SM.showVersion();
     for (const [game, id, text] of [["sudoku", "#s-count", "Grids solved so far: {n}"], ["murder", "#m-count", "Cases closed so far: {n}"]]) {
       const n = Object.values(SM.store.get("stats:" + game, {})).reduce((a, s) => a + s.solved, 0);
       if (n) SM.$(id).textContent = SM.L(text, { n });
