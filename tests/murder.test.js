@@ -1,6 +1,6 @@
 // node tests/murder.test.js [cases per level] [level, or 0 for all] [code of a case to print] [first seed] [en or cs]
 // Re-solves every case with an independent brute-force search that shares no code with the generator's solver.
-["core", "lang-cs", "i18n", "murder-data", "murder-cs", "murder-engine", "murder-text"].forEach((f) => require("../js/" + f + ".js"));
+["core", "lang-cs", "i18n", "murder-data", "murder-cs", "murder-more", "murder-people", "murder-engine", "murder-text"].forEach((f) => require("../js/" + f + ".js"));
 const { murder: M, murderText: T, murderData: D } = globalThis.SM;
 const SM = globalThis.SM;
 const N = +process.argv[2] || 40;
@@ -28,6 +28,12 @@ function holds(cs, q, P) { // plain-English reading of each statement, on a full
     case "window": return a in cs.windows;
     case "corner": { const same = (r, c) => r >= 0 && c >= 0 && r < n && c < n && rm(r * n + c) === rm(a), r = R(a), c = C(a);
       return !(same(r - 1, c) && same(r + 1, c)) && !(same(r, c - 1) && same(r, c + 1)); }
+    case "notRoom": return rm(a) !== q.room && rm(a) !== q.room2;
+    case "edge": return [0, n - 1].includes(R(a)) || [0, n - 1].includes(C(a));
+    case "clear": return !cs.obj.some((o, j) => o && touch(a, j) && rm(j) === rm(a));
+    case "half": return { N: R(a) + 1 <= q.k, S: n - R(a) <= q.k, W: C(a) + 1 <= q.k, E: n - C(a) <= q.k }[q.d];
+    case "apart": return rm(a) !== rm(b);
+    case "near": return Math.max(Math.abs(R(a) - R(b)), Math.abs(C(a) - C(b))) <= 2;
     case "rowObj": return cs.obj.some((o, j) => o === q.obj && j !== a && R(j) === R(a));
     case "colObj": return cs.obj.some((o, j) => o === q.obj && j !== a && C(j) === C(a));
     case "dir": return { N: R(a) < R(b), S: R(a) > R(b), W: C(a) < C(b), E: C(a) > C(b) }[q.d];
@@ -42,8 +48,8 @@ function holds(cs, q, P) { // plain-English reading of each statement, on a full
 }
 function brute(cs) {
   const n = cs.n, P = new Array(n).fill(0), found = [];
-  const one = cs.clues.filter((q) => !["dir", "off", "sameRoom", "diag", "count", "withAttr", "roomCount"].includes(q.t));
-  const two = cs.clues.filter((q) => ["dir", "off", "sameRoom", "diag"].includes(q.t));
+  const one = cs.clues.filter((q) => !["dir", "off", "sameRoom", "diag", "apart", "near", "count", "withAttr", "roomCount"].includes(q.t));
+  const two = cs.clues.filter((q) => ["dir", "off", "sameRoom", "diag", "apart", "near"].includes(q.t));
   const all = cs.clues.filter((q) => ["count", "withAttr", "roomCount"].includes(q.t)).concat({ t: "count", p: cs.victim, k: 1 });
   const dom = P.map((_, p) => cs.obj.map((_, i) => i).filter((i) => !cs.blocked[i] && one.filter((q) => q.p === p).every((q) => { P[p] = i; return holds(cs, q, P); })));
   const order = dom.map((_, p) => p).sort((a, b) => dom[a].length - dom[b].length), done = new Set();
@@ -67,7 +73,8 @@ const kinds = {};
 for (const L of M.LEVELS.filter((x) => !+process.argv[3] || x.id === +process.argv[3])) {
   const ms = [], att = [], cl = [], hs = [];
   for (let i = 0; i < N; i++) {
-    const code = M.makeCode(L.id, i % D.THEMES.length, "T" + (100 + i + (+process.argv[5] || 0)));
+    const at = i + (+process.argv[5] || 0), old = at % 5 === 4; // every fifth one is a version 1 code
+    const code = M.makeCode(L.id, (at * 5 + L.id * 7) % (old ? D.V1.themes : D.THEMES.length), "T" + (100 + at), old);
     const t = performance.now();
     const it = M.generate(code);
     let r; do r = it.next(); while (!r.done);
@@ -79,7 +86,8 @@ for (const L of M.LEVELS.filter((x) => !+process.argv[3] || x.id === +process.ar
     if (cs.clues.some((q) => M.judge(cs, q, cs.sol) !== true)) fail(code, "judge disagrees");
     for (SM.lang of ["cs", "en"]) {
       if (cs.clues.some((q) => /undefined|[{|]/.test(T.clue(cs, q)))) fail(code, SM.lang, "statement text");
-      const story = [T.title(cs), T.intro(cs), ...T.ending(cs), ...cs.people.map((_, p) => T.role(cs, p))].join(" ");
+      const story = [T.title(cs), T.intro(cs), ...T.ending(cs), ...cs.people.map((_, p) => T.role(cs, p)), ...T.secrets(cs), T.found(cs),
+        ...cs.people.flatMap((_, p) => [T.outfit(cs, p), ...["LEADS", "LINKS", "DOINGS", "GOSSIP", "NERVES", "SECRETS", "CARRY"].map((k) => T.line(cs, k, p))])].join(" ");
       if (/undefined|[{|]|NaN/.test(story)) fail(code, SM.lang, "story text", story);
     }
     const known = new Array(cs.n).fill(-1);

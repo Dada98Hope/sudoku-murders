@@ -21,7 +21,7 @@
   const inRoom = (cs, R) => (cs_() ? roomCs(cs, R)[1] : "in the " + cs.rooms[R].name);
   const objName = (k) => (cs_() ? C().OBJECTS[k].split("|")[0] : D().OBJECTS[k][1]);
   const nextToWindow = (cs) => (cs_() ? "hned u " + themeCs(cs.theme).window[1] : "next to " + cs.theme.window);
-  const role = (cs, p) => { const P = cs.people[p]; return cs_() ? gen(P.g, themeCs(cs.theme).jobs[cs.theme.jobs.indexOf(P.role)]) : P.role; };
+  const role = (cs, p) => { const P = cs.people[p], i = cs.theme.jobs.indexOf(P.role); return cs_() ? gen(P.g, i >= 0 ? themeCs(cs.theme).jobs[i] : C().JOBS[D().JOBS.indexOf(P.role)]) : P.role; };
 
   /* ---------- statements: everyone but the victim speaks for themselves ---------- */
   function clueEn(cs, q) {
@@ -36,6 +36,12 @@
       case "window": return `${me} ${nextToWindow(cs)}.`;
       case "corner": return `${me} in a corner of a room.`;
       case "floor": return `${me} on bare floor, on nothing at all.`;
+      case "notRoom": return `${me} ${q.p === cs.victim ? "in neither" : "neither in"} the ${cs.rooms[q.room].name} nor ${q.p === cs.victim ? "" : "in "}the ${cs.rooms[q.room2].name}.`;
+      case "edge": return `${me} at the very edge of the plan.`;
+      case "clear": return q.p === cs.victim ? "There was no object right beside the body." : "There was no object right beside me.";
+      case "half": return `${me} in one of the ${NUM[q.k]} ${DIR[q.d]}ernmost ${lines(2, q.d)}.`;
+      case "apart": return `I was not in the same room as ${other}.`;
+      case "near": return `${other} was at most two rows and two columns away from me.`;
       case "rowObj": return `${me} in the same row as ${o[1]}.`;
       case "colObj": return `${me} in the same column as ${o[1]}.`;
       case "dir": return `I was somewhere further ${DIR[q.d]} than ${other}.`;
@@ -51,7 +57,8 @@
 
   const FURTHER = { N: "severněji", S: "jižněji", W: "západněji", E: "východněji" };
   const HOW_MANY = ["", "jeden", "dva", "tři", "čtyři", "pět", "šest", "sedm", "osm"];
-  const WITH = { woman: "nějakou ženou", man: "nějakým mužem", glasses: "někým, kdo měl brýle", hat: "někým, kdo měl klobouk nebo čepici", beard: "někým, kdo měl vousy", red: "někým, kdo měl zrzavé vlasy" };
+  const WITH = { woman: "nějakou ženou", man: "nějakým mužem", glasses: "někým, kdo měl brýle", hat: "někým, kdo měl klobouk nebo čepici", beard: "někým, kdo měl vousy", red: "někým, kdo měl zrzavé vlasy", blond: "někým, kdo měl blond vlasy", grey: "někým, kdo měl šedivé vlasy", bow: "někým, kdo měl motýlka", scarf: "někým, kdo měl šálu", beads: "někým, kdo měl náhrdelník" };
+  const EDGE = { N: "nejvíc na severu", S: "nejvíc na jihu", W: "nejvíc na západě", E: "nejvíc na východě" };
   const SAT = { s: "seděl|seděla", l: "ležel|ležela", t: "stál|stála" };
   function clueCs(cs, q) {
     const body = q.p === cs.victim, g = q.p >= 0 ? cs.people[q.p].g : "m";
@@ -68,6 +75,12 @@
       case "window": return `${me} ${nextToWindow(cs)}.`;
       case "corner": return `${me} v rohu místnosti.`;
       case "floor": return `${me} na holé podlaze, kde nic nebylo.`;
+      case "notRoom": return `${body ? "Tělo nebylo" : gen(g, "Nebyl jsem|Nebyla jsem")} ${inRoom(cs, q.room)} ani ${inRoom(cs, q.room2)}.`;
+      case "edge": return `${me} na samém okraji plánu.`;
+      case "clear": return body ? "Přímo vedle těla nic nestálo." : "Přímo vedle mě nic nestálo.";
+      case "half": return `${me} v jednom ze ${q.k === 2 ? "dvou" : "tří"} ${"NS".includes(q.d) ? "řádků" : "sloupců"} ${EDGE[q.d]}.`;
+      case "apart": return `${gen(g, "Nebyl jsem|Nebyla jsem")} ve stejné místnosti jako ${other}.`;
+      case "near": return `${other} ${gen(cs.people[q.q].g, "byl|byla")} ode mě nejvýš dva řádky a dva sloupce daleko.`;
       case "rowObj": return `${me} ve stejném řádku jako ${o[0]}.`;
       case "colObj": return `${me} ve stejném sloupci jako ${o[0]}.`;
       case "dir": return `${me} někde ${FURTHER[q.d]} než ${other}.`;
@@ -137,11 +150,12 @@
   const because = (cs, s) => (cs_() ? becauseCs : becauseEn)(cs, s);
 
   /* ---------- the story ---------- */
-  function fill(cs, t) {
-    const K = cs.people[cs.killer], V = cs.people[cs.victim];
+  function fill(cs, t, me, other) {
+    const K = cs.people[cs.killer], V = cs.people[cs.victim], by = { k: K, v: V, m: cs.people[me], s: cs.people[me], o: cs.people[other] };
     const pro = (p) => (p.g === "f" ? { he: "she", his: "her", him: "her" } : { he: "he", his: "his", him: "him" });
     const k = pro(K), v = pro(V);
-    return t.replace(/\{([kv]):([^}]*)\}/g, (_, w, x) => gen((w === "k" ? K : V).g, x))
+    return t.replace(/\{p:([^|}]*)\|([^}]*)\}/g, (_, a, b) => (by.m.g === "f" && V.g === "f" ? b : a)).replace(/\{([kvmso]):([^}]*)\}/g, (_, w, x) => gen(by[w].g, x))
+      .replace(/\{S\}/g, () => by.s.first).replace(/\{O\}/g, () => by.o.first)
       .replace(/\{K\}/g, K.first).replace(/\{V\}/g, V.first).replace(/\{I\}/g, K.first[0])
       .replace(/\{k(he|his|him)\}/g, (_, x) => k[x]).replace(/\{v(he|his|him)\}/g, (_, x) => v[x])
       .replace(/(^|[.!?] )(\p{Ll})/gu, (_, a, b) => a + b.toUpperCase());
@@ -149,22 +163,60 @@
 
   /* Picks the story as positions in the lists; the words are looked up later in either language. */
   function story(rng, cs) {
-    const d = D(), t = cs.theme, at = (a) => rng.int(a.length);
-    return { place: at(t.place), name: rng.pick(d.NAMES.places), title: at(d.TITLES), adj: at(d.TITLE_ADJ), noun: at(d.TITLE_NOUN),
-      victimRole: at(t.victims), time: at(d.TIMES), weapon: at(t.weapons), motive: at(d.MOTIVES), tell: at(d.TELLS), exit: at(d.EXITS) };
+    const d = D(), t = cs.theme, at = (a) => rng.int(a.length), old = (k) => rng.int(d.V1[k]);
+    return { place: at(t.place), name: rng.pick(d.NAMES.places.slice(0, d.V1.places)), title: old("TITLES"), adj: old("TITLE_ADJ"), noun: old("TITLE_NOUN"),
+      victimRole: at(t.victims), time: old("TIMES"), weapon: at(t.weapons), motive: old("MOTIVES"), tell: old("TELLS"), exit: old("EXITS") };
   }
+
+  /* no phones on a pirate ship, no vans outside a submarine */
+  const PAST = ["pirate", "western", "ball", "prague", "airship"], AFLOAT = ["cruise", "pirate", "space", "submarine", "airship", "polar", "train", "lighthouse"];
+  const MODERN = /phone|camera|\bcar\b|\bvan\b|generator|podcast|taxi|bus |1987|television|texting|reality show|lottery|insulin|plane ticket|birthday” during|2009|power cut|bulb|pills|radio/i, ASHORE = /\bcar\b|\bvan\b|police officer|garden|neighbour's|flowerpot|rained|the rain|attic/i;
+  const fitting = (list, theme) => list.map((_, i) => i).filter((i) => !(PAST.includes(theme.id) && MODERN.test(list[i])) && !(AFLOAT.includes(theme.id) && ASHORE.test(list[i])));
+  /* version 2. Weapons and victims past the end of the theme's own list come from the general ones. */
+  function story2(rng, t) {
+    const d = D(), at = (a) => rng.int(a.length), fit = (k) => rng.pick(fitting(d[k], t));
+    const own = (a, k) => (rng.chance(0.6) ? at(a) : a.length + fit(k));
+    return { v: 2, place: at(t.place), name: rng.pick(d.NAMES.places), title: fit("TITLES"), adj: fit("TITLE_ADJ"), noun: fit("TITLE_NOUN"), victimRole: own(t.victims, "VICTIMS"), weapon: own(t.weapons, "WEAPONS"),
+      time: fit("TIMES"), motive: fit("MOTIVES"), tell: fit("TELLS"), exit: fit("EXITS"), scene: rng.chance(0.35) ? -1 : fit("SCENES"), found: fit("FOUND") };
+  }
+  /* what everyone says when questioned; no two people in a case share a line */
+  function talk(rng, cs) {
+    const deal = (k) => rng.shuffle(fitting(D()[k], cs.theme)), t = {};
+    for (const k of ["LEADS", "LINKS", "DOINGS", "GOSSIP", "NERVES", "SECRETS", "CARRY"]) t[k] = deal(k).slice(0, cs.n);
+    t.about = cs.people.map((_, p) => rng.pick(cs.people.map((_, i) => i).filter((i) => i !== p && i !== cs.victim)));
+    t.reveal = rng.shuffle(cs.people.map((_, i) => i).filter((i) => i !== cs.victim && i !== cs.killer)).slice(0, 2);
+    return t;
+  }
+  const line = (cs, k, p) => { const t = (cs_() ? C() : D())[k][cs.talk[k][p]]; return k === "CARRY" ? t : fill(cs, t, p, cs.talk.about[p]); };
+  /* "burgundy striped top, bow tie, bowler hat" */
+  function outfit(cs, p) {
+    const k = cs.people[p].look, out = [];
+    if (k.v !== 2) return "";
+    if (cs_()) { const [g, n] = C().GARMENTS[k.garment].split("|"); out.push(C().COLOURS[k.shirt].split("|")[n] + " " + g); } else out.push(D().COLOURS[k.shirt] + " " + D().GARMENTS[k.garment]);
+    if (k.neck) out.push(SM.L(["", "bow tie", "scarf", "necklace", "tie"][k.neck]));
+    if (k.hat) out.push((cs_() ? C() : D()).HATS[k.hat - 1]);
+    if (k.glasses) out.push(SM.L(["", "round glasses", "square glasses", "tinted glasses"][k.glasses]));
+    return out.join(", ");
+  }
+  const weapon = (cs) => { const w = cs.story.weapon, own = cs.theme.weapons.length; return cs_() ? (w < own ? themeCs(cs.theme).weapons[w] : C().WEAPONS[w - own]) : w < own ? cs.theme.weapons[w] : D().WEAPONS[w - own]; };
+  const victimRole = (cs) => { const w = cs.story.victimRole, own = cs.theme.victims.length; return cs_() ? gen(cs.people[cs.victim].g, w < own ? themeCs(cs.theme).victims[w] : C().VICTIMS[w - own]) : w < own ? cs.theme.victims[w] : D().VICTIMS[w - own]; };
   const placeName = (cs) => (cs_() ? themeCs(cs.theme) : cs.theme).place[cs.story.place].replace("{S}", cs.story.name);
   function title(cs) {
     const s = cs.story, place = placeName(cs);
     if (cs_()) {
       const [noun, g] = C().TITLE_NOUN[s.noun].split("|"), adj = C().TITLE_ADJ[s.adj].split("|")[g];
-      return C().TITLES[s.title].replace("{P}", place).replace("{A}", adj).replace("{a}", adj.toLowerCase()).replace("{N}", noun);
+      return cap(C().TITLES[s.title].replace("{P}", place).replace("{A}", adj).replace("{a}", adj.toLowerCase()).replace("{N}", noun));
     }
-    return D().TITLES[s.title].replace("The {P}", "The " + place.replace(/^the /, "")).replace("{P}", place).replace("{A}", D().TITLE_ADJ[s.adj]).replace("{N}", D().TITLE_NOUN[s.noun]);
+    return cap(D().TITLES[s.title].replace("The {P}", "The " + place.replace(/^the /, "")).replace("{P}", place).replace("{A}", D().TITLE_ADJ[s.adj]).replace("{N}", D().TITLE_NOUN[s.noun])).replace(/\bA (?=[AEIOU])/g, "An ");
   }
   const full = (p) => (p.first + " " + p.last).trim();
   const intro = (cs) => {
     const V = cs.people[cs.victim], s = cs.story, d = D();
+    if (s.v === 2) {
+      const left = cs.n - 1, scene = s.scene < 0 ? (cs_() ? themeCs(cs.theme) : cs.theme).scene : (cs_() ? C() : d).SCENES[s.scene], found = (cs_() ? C() : d).FOUND[s.found];
+      if (!cs_()) return `${full(V)}, ${V.age}, ${victimRole(cs)}, was found dead at ${placeName(cs)} ${d.TIMES[s.time]}. ${found} The weapon was ${weapon(cs)}. It gets worse: ${scene}. One of the ${left} people below did it.`;
+      return `${full(V)}, ${V.age} let, ${victimRole(cs)}. ${gen(V.g, "Nalezen mrtvý|Nalezena mrtvá")} ${C().TIMES[s.time]}. Místo činu: ${placeName(cs)}. ${found} Vražedná zbraň: ${weapon(cs)}. A aby toho nebylo málo, ${scene}. Vraždil někdo z${{ 4: "e čtyř", 6: "e 6", 7: "e 7" }[left] || " " + left} lidí níže.`;
+    }
     if (!cs_()) return `${full(V)}, ${cs.theme.victims[s.victimRole]}, was found dead at ${placeName(cs)} ${d.TIMES[s.time]}. The weapon was ${cs.theme.weapons[s.weapon]}. It gets worse: ${cs.theme.scene}. One of the ${cs.n - 1} people below did it.`;
     const t = themeCs(cs.theme), left = cs.n - 1;
     return `${full(V)}, ${gen(V.g, t.victims[s.victimRole])}. ${gen(V.g, "Nalezen mrtvý|Nalezena mrtvá")} ${C().TIMES[s.time]}. Místo činu: ${placeName(cs)}. Vražedná zbraň: ${t.weapons[s.weapon]}. A aby toho nebylo málo, ${t.scene}. Vraždil někdo ze ${left === 4 ? "čtyř" : left} lidí níže.`.replace(/ze (5|8) lidí/, "z $1 lidí");
@@ -172,10 +224,12 @@
   const ending = (cs) => {
     const s = cs.story, K = cs.people[cs.killer], V = cs.people[cs.victim], src = cs_() ? C() : D();
     const first = cs_()
-      ? `${full(K)}, ${role(cs, cs.killer)}, ${gen(K.g, "byl|byla")} s obětí o samotě ${inRoom(cs, cs.scene)}. Vražedná zbraň: ${themeCs(cs.theme).weapons[s.weapon]}.`
-      : `${full(K)}, the ${K.role}, was alone with ${V.first} ${inRoom(cs, cs.scene)}, holding ${cs.theme.weapons[s.weapon]}.`;
+      ? `${full(K)}, ${role(cs, cs.killer)}, ${gen(K.g, "byl|byla")} s obětí o samotě ${inRoom(cs, cs.scene)}. Vražedná zbraň: ${weapon(cs)}.`
+      : `${full(K)}, the ${K.role}, was alone with ${V.first} ${inRoom(cs, cs.scene)}, holding ${weapon(cs)}.`;
     return [first, fill(cs, src.MOTIVES[s.motive]), fill(cs, src.TELLS[s.tell]), fill(cs, src.EXITS[s.exit])];
   };
 
-  SM.murderText = { clue, because, story, title, intro, ending, cell, inRoom, roomName, objName, nextToWindow, themeName, role, full, gen };
+  const secrets = (cs) => cs.talk.reveal.map((p) => line(cs, "SECRETS", p));
+  const found = (cs) => (cs.story.v === 2 ? (cs_() ? C() : D()).FOUND[cs.story.found] : "");
+  SM.murderText = { story2, talk, fitting, line, outfit, weapon, secrets, found, clue, because, story, title, intro, ending, cell, inRoom, roomName, objName, nextToWindow, themeName, role, full, gen };
 })(typeof globalThis !== "undefined" ? globalThis : window);

@@ -9,9 +9,9 @@ const add = (file, l, parts) => {
     from += n;
   }
 };
-for (let l = 6; l >= 1; l--) add("murder.test.js", l, [1, 1, 1, 2, 3, 6][l - 1]);
+for (let l = 6; l >= 1; l--) add("murder.test.js", l, [1, 1, 1, 2, 4, 10][l - 1]);
 for (let l = 7; l >= 1; l--) add("sudoku.test.js", l, [1, 1, 1, 3, 2, 2, 1][l - 1]);
-jobs.push(["lang.test.js", "", "", ""]);
+jobs.push(["lang.test.js", "", "", ""], ["fresh.test.js", "", "", ""]);
 let failed = 0;
 const next = () => {
   const j = jobs.shift();
@@ -22,5 +22,5 @@ const next = () => {
     next();
   });
 };
-for (let i = 0; i < Math.max(1, Math.min(6, os.cpus().length - 2)); i++) next();
+for (let i = 0; i < Math.max(1, Math.min(10, os.cpus().length - 2)); i++) next();
 process.on("exit", () => { console.log(failed ? failed + " JOBS FAILED" : "ALL OK"); process.exitCode = failed ? 1 : 0; });

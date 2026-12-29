@@ -132,19 +132,8 @@
   /* ---------- offline copy, when played from a website ---------- */
   if ("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("sw.js").catch(() => {});
 
-  /* ---------- light / dark ---------- */
-  const applyLook = () => {
-    const saved = SM.store.get("look", null);
-    const dark = saved ? saved === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
-    document.documentElement.dataset.look = dark ? "dark" : "light";
-  };
-  applyLook();
-  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", applyLook);
-  document.addEventListener("click", (e) => {
-    if (e.target.closest("[data-toggle-look]")) {
-      SM.store.set("look", document.documentElement.dataset.look === "dark" ? "light" : "dark");
-      applyLook();
-    }
+  /* ---------- dialogs ---------- */
+  if (typeof document !== "undefined") document.addEventListener("click", (e) => {
     const closer = e.target.closest("[data-close]");
     if (closer) closer.closest("dialog").close();
     if (e.target.tagName === "DIALOG" && !e.target.hasAttribute("data-sticky")) e.target.close();

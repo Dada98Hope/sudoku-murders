@@ -26,7 +26,15 @@
       w: { on: 2, beside: 4, window: 3, corner: 3, off: 1, dir: 5, sameRoom: 2, count: 3, withAttr: 4, diag: 2, rowObj: 3, colObj: 3, floor: 3 } },
   ];
 
-  const TRAITS = { woman: "a woman", man: "a man", glasses: "someone with glasses", hat: "someone in a hat", beard: "someone with a beard", red: "someone with red hair" };
+  /* statement types that joined in version 2 */
+  const EXTRA = [
+    { notRoom: 1, edge: 1 }, { notRoom: 2, edge: 1, half: 2, near: 1 }, { notRoom: 2, half: 2, clear: 1, near: 2, apart: 1 },
+    { notRoom: 2, half: 2, clear: 2, near: 2, apart: 2, edge: 1 }, { notRoom: 2, half: 2, clear: 3, near: 2, apart: 3, edge: 2 }, { notRoom: 3, half: 2, clear: 3, near: 2, apart: 4, edge: 2 },
+  ];
+  const LEVELS2 = LEVELS.map((l, i) => Object.assign({}, l, { v2: true, w: Object.assign({}, l.w, EXTRA[i]) }));
+
+  const TRAITS = { woman: "a woman", man: "a man", glasses: "someone with glasses", hat: "someone in a hat", beard: "someone with a beard", red: "someone with red hair",
+    blond: "someone with blond hair", grey: "someone with grey hair", bow: "someone in a bow tie", scarf: "someone in a scarf", beads: "someone wearing a necklace" };
   const bits = (m) => { let n = 0; while (m) { m &= m - 1; n++; } return n; };
 
   /* ================= solver ================= */
@@ -49,6 +57,10 @@
       window: () => mask((i) => cs.windows[i] !== undefined),
       corner: () => mask(isCorner),
       floor: () => mask((i) => !cs.obj[i]),
+      notRoom: (q) => mask((i) => cs.roomOf[i] !== q.room && cs.roomOf[i] !== q.room2),
+      edge: () => mask((i, r, c) => !r || !c || r === n - 1 || c === n - 1),
+      clear: () => mask((i) => !nbrs(i).some((j) => cs.obj[j] && cs.roomOf[j] === cs.roomOf[i])),
+      half: (q) => mask((i, r, c) => ({ N: r < q.k, S: r >= n - q.k, W: c < q.k, E: c >= n - q.k })[q.d]),
       rowObj: (q) => mask((i, r) => { for (let c = 0; c < n; c++) if (cs.obj[r * n + c] === q.obj && r * n + c !== i) return true; return false; }),
       colObj: (q) => mask((i, r, c) => { for (let x = 0; x < n; x++) if (cs.obj[x * n + c] === q.obj && x * n + c !== i) return true; return false; }),
     };
@@ -57,6 +69,8 @@
       dir: (q, r, c, r2) => q.d === "N" ? (r2 > r ? FULL : 0) : q.d === "S" ? (r2 < r ? FULL : 0) : q.d === "W" ? FULL & ~((2 << c) - 1) : (1 << c) - 1,
       off: (q, r, c, r2) => q.d === "N" ? (r2 === r + q.k ? FULL : 0) : q.d === "S" ? (r2 === r - q.k ? FULL : 0) : q.d === "W" ? (c + q.k < n ? 1 << (c + q.k) : 0) : c - q.k >= 0 ? 1 << (c - q.k) : 0,
       sameRoom: (q, r, c, r2) => roomRow[cs.roomOf[r * n + c]][r2],
+      apart: (q, r, c, r2) => FULL & ~roomRow[cs.roomOf[r * n + c]][r2],
+      near: (q, r, c, r2) => { let m = 0; if (Math.abs(r2 - r) <= 2) for (let x = Math.max(0, c - 2); x <= Math.min(n - 1, c + 2); x++) m |= 1 << x; return m; },
       diag: (q, r, c, r2) => (Math.abs(r2 - r) === 1 ? ((1 << (c + 1)) | (c ? 1 << (c - 1) : 0)) & FULL : 0),
     };
 
@@ -297,9 +311,9 @@
   }
 
   function makeCast(rng, theme, n) {
-    const letters = new Set(), roles = rng.shuffle(theme.jobs), lasts = rng.shuffle(D().NAMES.last), out = [];
+    const letters = new Set(), roles = rng.shuffle(theme.jobs), lasts = rng.shuffle(D().NAMES.last.slice(0, D().V1.last)), out = [];
     while (out.length < n) {
-      const g = rng.chance(0.5) ? "f" : "m", first = rng.pick(D().NAMES[g]);
+      const g = rng.chance(0.5) ? "f" : "m", first = rng.pick(D().NAMES[g].slice(0, D().V1[g]));
       if (letters.has(first[0])) continue;
       letters.add(first[0]);
       const look = {
@@ -312,6 +326,32 @@
       if (look.beard) traits.push("beard");
       if (look.hair === 4) traits.push("red");
       out.push({ first, last: lasts[out.length], g, look, traits, role: roles[out.length] });
+    }
+    return out;
+  }
+
+  /* version 2: any age, many more clothes, and jobs that fit any setting. Everything the statements can mention is in `traits`. */
+  function makeCast2(rng, theme, n) {
+    const d = D(), used = new Set(), out = [], lasts = rng.shuffle(d.NAMES.last);
+    const jobs = rng.shuffle(theme.jobs), any = rng.shuffle(SM.murderText.fitting(d.JOBS, theme).map((i) => d.JOBS[i]).filter((j) => !theme.jobs.includes(j)));
+    while (out.length < n) {
+      const g = rng.chance(0.5) ? "f" : "m", first = rng.pick(d.NAMES[g]);
+      if (used.has(first[0])) continue;
+      used.add(first[0]);
+      const age = 19 + rng.int(33) + rng.int(33), man = g === "m";
+      const hair = age > 54 && rng.chance(0.65) ? 5 : rng.chance(0.06) ? 6 + rng.int(2) : rng.pick([0, 0, 1, 1, 2, 8, 3, 3, 4, 4]);
+      const look = {
+        v: 2, skin: rng.int(6), hair, style: rng.int(9), shirt: rng.int(12), garment: rng.int(10), brow: rng.int(3), mouth: rng.int(4), face: rng.int(4), extra: rng.int(4),
+        glasses: rng.chance(0.28) ? 1 + rng.int(3) : 0, hat: rng.chance(0.3) ? 1 + rng.int(12) : 0, beard: man && rng.chance(0.4) ? 1 + rng.int(3) : 0,
+        neck: rng.pick([0, 0, 0, 0, 0, 1, 2, 2, man ? 1 : 3, man ? 4 : 3]), tint: rng.int(5), old: age > 60 ? 2 : age > 45 ? 1 : 0,
+      };
+      const bald = man && look.style === 6, traits = [man ? "man" : "woman"];
+      if (look.glasses) traits.push("glasses");
+      if (look.hat) traits.push("hat");
+      if (look.beard) traits.push("beard");
+      if (!bald) { if (hair === 4) traits.push("red"); if (hair === 3) traits.push("blond"); if (hair === 5) traits.push("grey"); }
+      if (look.neck) traits.push([0, "bow", "scarf", "beads", "tie"][look.neck]);
+      out.push({ first, last: lasts[out.length], g, age, look, traits, role: any.length && rng.chance(0.35) ? any.pop() : jobs.pop() || any.pop() });
     }
     return out;
   }
@@ -330,6 +370,13 @@
       if (cs.obj[at]) push({ t: "on", p, obj: cs.obj[at] }); else push({ t: "floor", p });
       for (const o of new Set(near(at).filter((j) => cs.obj[j] && cs.roomOf[j] === R).map((j) => cs.obj[j]))) push({ t: "beside", p, obj: o });
       for (const q of [{ t: "window", p }, { t: "corner", p }]) if (sv.unary[q.t](q)[r] & (1 << c)) push(q);
+      if (lvl.w.notRoom) {
+        const no = rng.shuffle(cs.rooms.map((_, i) => i).filter((x) => x !== R));
+        push({ t: "notRoom", p, room: no[0], room2: no[1] });
+        const k = Math.max(2, Math.floor(n / 3));
+        for (const d of "NSWE") { const q = { t: "half", p, d, k }; if (sv.unary.half(q)[r] & (1 << c)) push(q); }
+        for (const q of [{ t: "edge", p }, { t: "clear", p }]) if (sv.unary[q.t](q)[r] & (1 << c)) push(q);
+      }
       const kinds = [...new Set(cs.obj.filter(Boolean))];
       for (const t of ["rowObj", "colObj"]) for (const o of kinds) { const q = { t, p, obj: o }; if (sv.unary[t](q)[r] & (1 << c)) push(q); }
       if (isV) continue;                    // the victim only ever gets physical evidence
@@ -341,11 +388,13 @@
         if (Math.abs(dc) <= 3) push({ t: "off", p, q, d: dc > 0 ? "W" : "E", k: Math.abs(dc) });
         if (q !== victim && cs.roomOf[b] === R) push({ t: "sameRoom", p, q });
         if (q !== victim && Math.abs(dr) === 1 && Math.abs(dc) === 1) push({ t: "diag", p, q });
+        if (q !== victim && cs.roomOf[b] !== R) push({ t: "apart", p, q });
+        if (q !== victim && Math.abs(dr) <= 2 && Math.abs(dc) <= 2) push({ t: "near", p, q });
       }
       if (p === killer) continue;           // no hints about the murderer's company: that is the puzzle
       const co = sol.map((x, i) => i).filter((i) => i !== p && cs.roomOf[sol[i]] === R);
       push({ t: "count", p, k: co.length });
-      for (const a of new Set(co.flatMap((i) => cs.people[i].traits))) push({ t: "withAttr", p, attr: a });
+      for (const a of new Set(co.flatMap((i) => cs.people[i].traits))) if (TRAITS[a]) push({ t: "withAttr", p, attr: a });
     }
     return out;
   }
@@ -361,7 +410,7 @@
     return out;
   }
 
-  function tryCase(rng, theme, lvl) {
+  function tryCase(rng, theme, lvl, cast) {
     const n = lvl.n;
     const roomOf = floorPlan(rng, n, lvl.rooms);
     if (!roomOf) return null;
@@ -391,7 +440,7 @@
       if (!r) s.push("N"); if (r === n - 1) s.push("S"); if (!c) s.push("W"); if (c === n - 1) s.push("E");
       if (s.length && rng.chance(0.3)) windows[i] = rng.pick(s);
     }
-    const cs = { n, rooms, roomOf, obj, blocked, windows, sol, victim, killer, scene, people: makeCast(rng, theme, n) };
+    const cs = { n, rooms, roomOf, obj, blocked, windows, sol, victim, killer, scene, people: cast || makeCast(rng, theme, n) };
     cs.solver = makeSolver(cs);
     const solve = (clues, t) => cs.solver.run(cs.solver.start(clues), t);
 
@@ -415,7 +464,8 @@
     const mineLeft = (p) => clues.filter((q) => q.p === p).length;
     const shrink = (tech) => {
       /* people with the most statements lose theirs first */
-      for (const q of rng.shuffle(clues).sort((a, b) => (b.p === victim) - (a.p === victim))) {
+      const plain = new Set(lvl.v2 ? clues.filter((q) => (q.t === "beside" || q.t === "off") && rng.chance(0.6)) : []);
+      for (const q of rng.shuffle(clues).sort((a, b) => (b.p === victim) - (a.p === victim) || plain.has(b) - plain.has(a))) {
         if (q.p >= 0 && q.p !== victim && mineLeft(q.p) === 1) continue;
         const less = clues.filter((x) => x !== q);
         if (solve(less, tech)) clues = less;
@@ -432,21 +482,35 @@
     return cs;
   }
 
-  /* code looks like "3F-K7QX2": level, theme letter, seed */
-  const makeCode = (level, themeIdx, seed) => level + String.fromCharCode(65 + themeIdx) + "-" + seed;
+  /* A code is level, theme, seed: "3AF-K7QX2". Version 1 had a single theme letter, "3F-K7QX2", and those codes
+     still open exactly the case they always did. */
+  const letter = (i) => String.fromCharCode(65 + i);
+  const makeCode = (level, theme, seed, old) => level + (old ? "" : letter((theme / 26) | 0)) + letter(theme % 26) + "-" + seed;
   function parseCode(code) {
-    const m = /^([1-6])([A-Z])-?([A-Z0-9]{3,12})$/.exec(String(code).trim().toUpperCase());
-    if (!m || m[2].charCodeAt(0) - 65 >= D().THEMES.length) return null;
-    return { level: +m[1], theme: m[2].charCodeAt(0) - 65, seed: m[3] };
+    const s = String(code).trim().toUpperCase().replace(/\s/g, ""), themes = D().THEMES.length;
+    const two = /^([1-6])([A-Z])([A-Z])(-?)([A-Z0-9]{3,12})$/.exec(s), one = /^([1-6])([A-Z])(-?)([A-Z0-9]{3,12})$/.exec(s);
+    if (two && (two[4] || s.length === 8)) {
+      const theme = (two[2].charCodeAt(0) - 65) * 26 + two[3].charCodeAt(0) - 65;
+      if (theme < themes) return { level: +two[1], theme, seed: two[5], old: false };
+    }
+    if (!one || one[2].charCodeAt(0) - 65 >= D().V1.themes) return null;
+    return { level: +one[1], theme: one[2].charCodeAt(0) - 65, seed: one[4], old: true };
+  }
+  /* who is in a case and what it is about, without building the puzzle; used to steer away from recent ones */
+  function preview(code) {
+    const p = parseCode(code), theme = D().THEMES[p.theme];
+    const people = makeCast2(SM.rng("cast:" + code), theme, LEVELS[p.level - 1].n);
+    return { theme, people, story: SM.murderText.story2(SM.rng("story:" + code), theme, people.length) };
   }
   function* generate(code) {
-    const p = parseCode(code), rng = SM.rng("murder:" + makeCode(p.level, p.theme, p.seed));
-    const lvl = LEVELS[p.level - 1], theme = D().THEMES[p.theme];
+    const p = parseCode(code), full = makeCode(p.level, p.theme, p.seed, p.old), rng = SM.rng("murder:" + full);
+    const lvl = (p.old ? LEVELS : LEVELS2)[p.level - 1], theme = D().THEMES[p.theme], pre = p.old ? null : preview(full);
     for (let attempt = 1; ; attempt++) {
-      const cs = tryCase(rng, theme, lvl);
+      const cs = tryCase(rng, theme, lvl, pre && pre.people);
       if (cs) {
-        cs.code = makeCode(p.level, p.theme, p.seed); cs.level = p.level; cs.theme = theme; cs.attempt = attempt;
-        cs.story = SM.murderText.story(rng, cs);
+        cs.code = full; cs.level = p.level; cs.theme = theme; cs.attempt = attempt;
+        cs.story = pre ? pre.story : SM.murderText.story(rng, cs);
+        cs.talk = SM.murderText.talk(SM.rng("talk:" + full), cs);
         return cs;
       }
       yield;
@@ -472,5 +536,5 @@
     return { person: found, cell: sv.cellOf(S, found), steps };
   }
 
-  SM.murder = { LEVELS, TRAITS, makeSolver, judge, generate, makeCode, parseCode, hint };
+  SM.murder = { LEVELS, TRAITS, makeSolver, judge, generate, preview, makeCode, parseCode, hint };
 })(typeof globalThis !== "undefined" ? globalThis : window);

@@ -5,12 +5,16 @@
   SM.CS = {
     // shared
     "Sudoku &amp; Murders": "Sudoku a vraždy", "Sudoku & Murders": "Sudoku a vraždy", "Sudoku": "Sudoku", "Murders": "Vraždy",
-    "Light / dark": "Vzhled", "How to play": "Jak hrát", "Options": "Možnosti", "Got it": "Rozumím", "Close": "Zavřít", "and": "a",
+    "Look": "Vzhled", "Choose a look": "Vyber vzhled", "Same as my device": "Podle zařízení", "Classic light": "Klasický světlý", "Classic dark": "Klasický tmavý", "Simple": "Jednoduché", "Worlds": "Světy", "Holidays": "Svátky", "Done": "Hotovo",
+    "Noir": "Noir", "Pure Black": "Čistě černá", "Graphite": "Grafit", "Midnight Blue": "Půlnoční modrá", "Espresso": "Espreso", "Pine": "Borovice", "Morning Paper": "Ranní noviny", "Light Pastel": "Světlý pastel", "Dark Pastel": "Tmavý pastel", "High Contrast": "Vysoký kontrast",
+    "Casino": "Kasino", "Old Prague": "Stará Praha", "Velvet Room": "Sametový salon", "Retro CRT": "Retro CRT", "Ocean": "Oceán", "Neon City": "Neonové město", "Log Cabin": "Horská chata", "Winter": "Zima", "Monaco": "Monako", "Cherry Garden": "Zahrada sakur", "Deep Space": "Hluboký vesmír", "Jungle": "Džungle", "Wild West": "Divoký západ", "Royal Palace": "Královský palác", "Candy Shop": "Cukrárna", "Northern Lights": "Polární záře",
+    "Halloween": "Halloween", "Christmas": "Vánoce", "New Year's Eve": "Silvestr", "Chinese New Year": "Čínský nový rok", "Valentine's Day": "Valentýn", "St Patrick's Day": "Den svatého Patrika", "Easter": "Velikonoce", "Day of the Dead": "Den mrtvých",
+    "How to play": "Jak hrát", "Options": "Možnosti", "Got it": "Rozumím", "Close": "Zavřít", "and": "a",
     "Undo": "Zpět", "Redo": "Znovu", "Hint": "Nápověda", "Place": "Umístit", "Keyboard": "Klávesnice", "code {x}": "kód {x}", "Continue: {x}": "Pokračovat: {x}",
     // home
     "A fresh grid every time": "Pokaždé nová mřížka", "Place everyone, find the killer": "Rozmísti lidi, najdi vraha",
     "Works without internet. Progress is saved in this browser.": "Funguje bez internetu. Postup se ukládá v tomhle prohlížeči.",
-    "Seven difficulties": "Sedm obtížností", "Twenty settings, endless suspects": "Dvacet míst, nekonečno podezřelých",
+    "Seven difficulties": "Sedm obtížností", "Forty-two settings, endless suspects": "Dvaačtyřicet míst, nekonečno podezřelých",
     "Grids solved so far: {n}": "Vyřešených mřížek: {n}", "Cases closed so far: {n}": "Uzavřených případů: {n}",
     "Put it on your home screen": "Přidej si hru na plochu", "Install": "Nainstalovat", "It opens full screen and works without internet.": "Otevře se na celou obrazovku a funguje bez internetu.",
     "Tap the Share button, then “Add to Home Screen”. It opens full screen and works without internet.": "Klepni na tlačítko Sdílet a pak na „Přidat na plochu“. Otevře se na celou obrazovku a funguje bez internetu.",
@@ -53,7 +57,14 @@
     "What if {c} were {d}? Fill in the singles that follow and you end up at {w}. So it isn't {d}.": "Co kdyby tu bylo {d} ({c})? Když doplníš všechno, co z toho plyne, {w}. Takže {d} to není.",
     // murder page
     "New case": "Nový případ", "Today's case": "Dnešní případ", "Work out where everyone was standing. Whoever was alone with the victim did it.": "Zjisti, kde kdo byl. Vraždil ten, kdo byl s obětí o samotě.",
-    "The story so far": "Co se stalo", "Where did it happen?": "Kde se to stalo?", "Surprise me": "Překvap mě", "Open a case": "Otevři případ", "Invite your own suspects": "Pozvi vlastní podezřelé",
+    "The story so far": "Co se stalo", "blond hair": "blond vlasy", "grey hair": "šedivé vlasy", "bow tie": "motýlek", "scarf": "šála", "necklace": "náhrdelník", "tie": "kravata",
+    "round glasses": "kulaté brýle", "square glasses": "hranaté brýle", "tinted glasses": "tmavé brýle",
+    "Question {x}": "Vyslechnout: {x}", "Examine the body": "Ohledat tělo", "Wearing: {o}.": "Na sobě: {o}.", "In the pockets: {o}.": "V kapsách: {o}.", "The weapon: {o}.": "Vražedná zbraň: {o}.",
+    "Where were you?": "Kde jste byl?|Kde jste byla?", "How did you know {x}?": "Odkud jste znal oběť?|Odkud jste znala oběť?", "What were you doing?": "Co jste dělal?|Co jste dělala?", "Who do you suspect?": "Koho podezíráte?", "Are you hiding something?": "Skrýváte něco?",
+    "What the others were hiding": "Co skrývali ostatní",
+    "Questioning people": "Výslech", "Tap the speech bubble to question someone. Where they were is a fact you can rely on. Everything else is gossip, and it never decides a case.": "Klepnutím na bublinu někoho vyslechneš. Na to, kde kdo byl, se můžeš spolehnout. Všechno ostatní jsou jen řeči a o případu nikdy nerozhodují.",
+    "<b>Nothing right beside me</b>: no object directly left, right, above or below in the same room.": "<b>Přímo vedle mě nic nestálo</b>: ve stejné místnosti není žádný předmět hned vlevo, vpravo, nad ani pod.",
+    "<b>One of the two northernmost rows</b>: one of the top two rows of the whole plan.": "<b>Jeden ze dvou řádků nejvíc na severu</b>: jeden ze dvou horních řádků celého plánu.", "Where did it happen?": "Kde se to stalo?", "Surprise me": "Překvap mě", "Open a case": "Otevři případ", "Invite your own suspects": "Pozvi vlastní podezřelé",
     "Add friends and family, separated by commas. They'll turn up in cases as suspects, killers or victims.": "Napiš jména přátel a rodiny a odděl je čárkami. V případech se objeví jako podezřelí, vrazi nebo oběti.",
     "Women": "Ženy", "Men": "Muži", "Anna, Grandma": "Anna, Babička", "Tom, Uncle Ben": "Tomáš, Strejda Karel",
     "Open a shared case": "Otevři případ podle kódu", "Each case has a code. The same code gives the same crime on any device.": "Každý případ má kód. Stejný kód otevře na každém zařízení stejný zločin.",
@@ -86,6 +97,6 @@
     "Two people share a row or a column. Every line holds exactly one.": "Dva lidé jsou ve stejném řádku nebo sloupci. V každé řadě smí být jen jeden.", "Something doesn't fit this floor plan yet. Facts that clash: {n}.": "Něco na plánu ještě nesedí. Počet rozporů: {n}.",
     "Who did it?": "Kdo je vrah?", "Every statement fits. Now point the finger.": "Všechny výpovědi sedí. Teď ukaž na vraha.", "{x} did it": "Pachatel: {x}", "Case closed in {t}": "Případ uzavřen za {t}", "Hints: {h}. False accusations: {w}.": "Nápovědy: {h}. Falešná obvinění: {w}.",
     "Next case": "Další případ", "Get promoted": "Povýšit", "Back to the scene": "Zpět na místo činu", "{x} was {r}, nowhere near the victim. Who shared the victim's room?": "{x} {was} {r}, daleko od oběti. Kdo byl ve stejné místnosti jako oběť?",
-    "A code looks like 3F-K7QX2: a level from 1 to 6, a letter from A to {z}, then the case.": "Kód vypadá třeba takhle: 3F-K7QX2. Obtížnost 1 až 6, písmeno od A do {z} a pak případ.",
+    "A code looks like 3AF-K7QX2: a level from 1 to 6, two letters for the place, then the case.": "Kód vypadá takhle: 3AF-K7QX2. Obtížnost od 1 do 6, dvě písmena pro místo a pak samotný případ.",
   };
 })(typeof globalThis !== "undefined" ? globalThis : window);

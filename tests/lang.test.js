@@ -1,6 +1,6 @@
 // node tests/lang.test.js   Every English text needs a Czech one, and the Czech lists must match the English.
 const fs = require("fs"), path = require("path"), read = (f) => fs.readFileSync(path.join(__dirname, "..", f), "utf8");
-["core", "lang-cs", "i18n", "murder-data", "murder-cs", "murder-engine", "murder-text", "sudoku-engine"].forEach((f) => require("../js/" + f + ".js"));
+["core", "looks", "lang-cs", "i18n", "murder-data", "murder-cs", "murder-more", "murder-people", "murder-engine", "murder-text", "sudoku-engine"].forEach((f) => require("../js/" + f + ".js"));
 const SM = globalThis.SM, D = SM.murderData, C = SM.murderCs, need = new Set();
 let bad = 0;
 const fail = (...a) => { bad++; console.log("BAD", ...a); };
@@ -15,10 +15,12 @@ for (const f of fs.readdirSync(path.join(__dirname, "../js")).filter((f) => f !=
   const s = read("js/" + f);
   for (const m of s.matchAll(/\bL\((?:[^"()]*\? )?"((?:[^"\\]|\\.)*)"(?: : "([^"]*)")?/g)) { need.add(m[1]); if (m[2]) need.add(m[2]); }
 }
+SM.LOOKS.forEach((k) => need.add(k.name));
+Object.values(SM.LOOK_GROUPS).forEach((x) => need.add(x));
 SM.sudoku.LEVELS.forEach((l) => need.add(l.name).add(l.needs));
 SM.murder.LEVELS.forEach((l) => need.add(l.name).add(l.note));
 ["Last empty square", "Hidden single", "Naked single", "Pointing digits", "Claiming digits", "Naked pair", "Naked triple", "Hidden pair", "Hidden triple", "X-Wing", "Swordfish", "XY-Wing", "XYZ-Wing", "Colouring", "Forcing chain",
-  "woman", "man", "glasses", "hat", "beard", "red hair", "Today's puzzle", "Today's case"].forEach((x) => need.add(x));
+  "woman", "man", "glasses", "hat", "beard", "red hair", "blond hair", "grey hair", "bow tie", "scarf", "necklace", "tie", "round glasses", "square glasses", "tinted glasses", "Today's puzzle", "Today's case"].forEach((x) => need.add(x));
 for (const k of need) if (SM.CS[k] === undefined) fail("no Czech for:", k);
 for (const k in SM.CS) {
   if (!need.has(k)) fail("Czech text nobody uses:", k);
@@ -33,6 +35,34 @@ for (const t of D.THEMES) {
   for (const r of c.rooms) if (r.split("|").length !== 2 || r.split("|")[0].length > 15) fail(t.id, "room", r);
   if (new Set(c.rooms.map((r) => r.split("|")[0])).size !== c.rooms.length || new Set(c.rooms.map((r) => r.split("|")[1])).size !== c.rooms.length) fail(t.id, "two rooms share a name");
 }
-for (const k of ["MOTIVES", "TELLS", "EXITS", "TITLES", "TITLE_ADJ", "TITLE_NOUN", "TIMES"]) if (C[k].length !== D[k].length) fail(k, C[k].length, "instead of", D[k].length);
-console.log("texts     " + need.size + " interface texts, " + D.THEMES.length + " themes" + (bad ? ", " + bad + " FAILED" : ""));
+/* every list that exists in English, with the same length, no repeats, and the same people in each line */
+let lines = 0;
+for (const k in D) {
+  if (!Array.isArray(D[k]) || k === "THEMES") continue;
+  lines += D[k].length;
+  if (!C[k] || C[k].length !== D[k].length) { fail(k, C[k] && C[k].length, "instead of", D[k].length); continue; }
+  if (new Set(D[k]).size !== D[k].length || new Set(C[k]).size !== C[k].length) fail(k, "has the same line twice");
+  D[k].forEach((en, i) => {
+    if (!en || !C[k][i]) return fail(k, i, "is empty");
+    for (const s of [en, C[k][i]]) {
+      const rest = s.replace(/\{[KVIOSPANa]\}/g, "").replace(/\{[kv](he|his|him)\}/g, "").replace(/\{[kvmsop]:[^{}|]*\|[^{}|]*\}/g, "");
+      if (/[{}]/.test(rest)) fail(k, "bad slot in:", s);
+      if (k === "MOTIVES" && !(s.includes("{K}") && s.includes("{V}")) && !/obě|spolu|jeden|They|V\}|K\}/i.test(s)) fail(k, "names nobody:", s);
+    }
+  });
+}
+for (const k in D.NAMES) if (new Set(D.NAMES[k]).size !== D.NAMES[k].length) fail("NAMES", k, "has a repeat");
+/* version 1 codes must open exactly the case they always did */
+const crypto = require("crypto"), T = SM.murderText;
+const OLD = { "1A-GOLD1": "d12b811427992835", "2F-GOLD2": "8528c5b1f491c0ae", "3K-GOLD3": "2279c6bc6a3068db", "4T-GOLD4": "cfda43ae73cf6e24", "5B-AHOJ": "1bbfcf878fd96645", "1Q-GOLD5": "cbcf605f6efabd27", "2M-GOLD6": "2cc24cfe01d2752a", "3C-GOLD7": "30e8ad9bc2582211" };
+for (const code in OLD) {
+  const it = SM.murder.generate(code); let r; do r = it.next(); while (!r.done); const s = r.value;
+  const now = crypto.createHash("sha1").update(JSON.stringify([s.sol, s.people, s.clues, s.story, s.obj, T.title(s), T.intro(s), T.ending(s)])).digest("hex").slice(0, 16);
+  if (now !== OLD[code] || s.code !== code) fail("old code opens a different case:", code);
+}
+for (const [a, b] of [["3AFK7QX2", "3AF-K7QX2"], ["3FK7QX2", "3F-K7QX2"], ["3bp-k7qx2", "3BP-K7QX2"], ["3BQ-K7QX2", null], ["3Z-K7QX2", null], ["7A-K7QX2", null]]) {
+  const p = SM.murder.parseCode(a), got = p && SM.murder.makeCode(p.level, p.theme, p.seed, p.old);
+  if (got !== b) fail("code", a, "reads as", got);
+}
+console.log("texts     " + need.size + " interface texts, " + D.THEMES.length + " themes, " + lines + " story lines" + (bad ? ", " + bad + " FAILED" : ""));
 process.exitCode = bad ? 1 : 0;
