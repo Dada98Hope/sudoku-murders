@@ -202,3 +202,10 @@ dialog::backdrop { background: #0a120ecc; }
 }
 @keyframes rise { from { transform: translateY(40px); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { dialog[open] { animation: none; } }
+
+#version { background: none; border: 0; color: var(--brand-text); min-height: 44px; padding: 0 14px; text-decoration: underline; text-underline-offset: 3px; }
+#version.fresh::before { content: ""; display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--red); margin-right: 8px; }
+#newsdlg .row { position: sticky; bottom: 0; background: var(--card); padding-block: 10px; }
+/* the covers keep their own colours in every look */
+.cover .band { color: #fbfcf9; }
+@media (max-width: 940px) { .top > nav { margin-left: auto; } }
