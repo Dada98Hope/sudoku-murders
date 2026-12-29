@@ -1,9 +1,10 @@
-/* Visual themes, shared by both games. The colours come from Poker Noir.
+/* Visual themes, shared by both games. The colours come from Poker Noir, except Night Sudoku, which has its own rules at the end of sudoku.css.
    id | name | group | d(ark) or l(ight) | page card line ink soft accent accent-ink bar */
 (function (root) {
   const SM = (root.SM = root.SM || {});
   SM.LOOK_GROUPS = { s: "Simple", w: "Worlds", h: "Holidays" };
-  SM.LOOKS = `noir|Noir|s|d|07080A 121418 2A2D35 F7F7F8 9EA3AE FFFFFF 07080A 23262D
+  SM.LOOKS = `night|Night Sudoku|s|d|000000 131313 62625F FFFFFF B9B9BE 8CC8FF 00182B 000000
+noir|Noir|s|d|07080A 121418 2A2D35 F7F7F8 9EA3AE FFFFFF 07080A 23262D
 black|Pure Black|s|d|000000 0B0B0D 2A2A2F F2F2F4 A6A6AF F2F2F4 000000 0B0B0D
 graphite|Graphite|s|d|161719 1F2124 3A3D43 F1F2F4 AEB2BA FF9F43 1A0F04 282B30
 navy|Midnight Blue|s|d|070B16 0F172A 293654 F0F4FC A3B1CC 8FB8FF 071022 142140
@@ -76,6 +77,7 @@ muertos|Day of the Dead|h|d|0F0718 1C0F2B 4C2F68 FFF5E8 CDB3DC FF9A2E 230F02 432
     if (b) {
       SM.store.set("look", b.dataset.lookId === "auto" ? null : b.dataset.lookId);
       apply();
+      if (SM.onLook) SM.onLook();
       SM.$$("[data-look-id]").forEach((x) => x.setAttribute("aria-pressed", x === b));
     } else if (e.target.closest("[data-pick-look]")) open();
   });

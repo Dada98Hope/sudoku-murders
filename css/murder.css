@@ -47,8 +47,12 @@
 .tok.victim b { background: #c8351f; }
 .tok.victim svg { filter: grayscale(1); }
 
-.mtools { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
-.mtools .btn { padding-inline: 4px; }
+#accuse { width: 100%; margin-top: 10px; }
+.mtools { display: grid; grid-template-columns: 1fr repeat(3, auto); align-items: center; gap: 4px; margin-top: 10px; }
+.modes { display: grid; grid-template-columns: repeat(3, auto); background: var(--card); border: 1.5px solid var(--line); border-radius: 12px; padding: 3px; }
+.modes button { background: none; border: 0; border-radius: 9px; min-height: 42px; padding: 0 8px; white-space: nowrap; }
+.modes button[aria-pressed="true"] { background: var(--brand); color: var(--on-brand); font-weight: 700; }
+.mtools .tl { padding-inline: 10px; }
 .strip { display: none; }
 .people { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); gap: 10px; }
 .person { display: grid; grid-template-columns: 58px 1fr; grid-template-rows: auto 1fr; align-content: start; gap: 4px 12px; text-align: left; background: var(--card); border: 1.5px solid var(--line); border-radius: 6px; padding: 10px 12px; align-items: start; width: 100%; }
@@ -84,7 +88,11 @@ li.no { color: var(--red); } li.no::before { content: "✗" !important; color: v
   .compass span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .compass span:last-child { flex: none; }
   #accuse:disabled { display: none; }
-  .mtools { margin-top: 8px; gap: 6px; }
+  /* the tools stay within reach at the bottom of the screen */
+  .mtools { position: sticky; bottom: 0; z-index: 6; margin: 4px -10px 0; padding: 6px 10px calc(6px + env(safe-area-inset-bottom)); gap: 0; background: var(--page); }
+  .mtools .tl { width: 46px; padding: 0; }
+  .mtools .tl span { display: none; }
+  .mtools .tl .ic { width: 27px; height: 27px; }
   .boardside { position: static; }
   .strip { display: block; }
   .culprit { width: 76px; height: 76px; }
@@ -129,3 +137,16 @@ li.no { color: var(--red); } li.no::before { content: "✗" !important; color: v
 .qs { display: grid; gap: 6px; margin-top: 14px; }
 .qs .btn { justify-content: flex-start; text-align: left; }
 @media (max-width: 480px) { .askhead { grid-template-columns: 84px 1fr; gap: 12px; } .askhead .tok { width: 84px; height: 84px; } }
+@media (max-width: 380px) { .modes button { font-size: .9rem; padding: 0 5px; } .mtools .tl { width: 40px; } }
+@media (max-width: 940px) and (max-height: 720px) { .compass { display: none; } }
+@media (max-width: 960px) and (max-height: 520px) and (orientation: landscape) { .mtools { position: static; margin-inline: 0; padding-inline: 0; } }
+@media (max-width: 480px) { .people { grid-template-columns: 1fr; } .themes { display: grid; grid-template-columns: 1fr 1fr; } .themes .btn { justify-content: flex-start; text-align: left; line-height: 1.15; padding: 8px 10px; } }
+/* short phones: the title moves up into the header, so the statement clears the tools */
+@media (max-width: 560px) and (max-height: 720px) and (orientation: portrait) {
+  .playing .top .home, .playing .top .more { z-index: 2; }
+  .playing .top .home { min-width: 40px; position: relative; }
+  .playing .top { padding-inline: 10px; }
+  .playing .gamebar { margin: -48px 42px 6px 34px; min-height: 40px; align-items: center; z-index: 1; }
+  .playing .gamebar h1 { font-size: 1.1rem; }
+  .playing .gamebar .meta { right: -42px; }
+}
