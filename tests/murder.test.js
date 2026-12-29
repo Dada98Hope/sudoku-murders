@@ -1,6 +1,6 @@
 // node tests/murder.test.js [cases per level] [level, or 0 for all] [code of a case to print] [first seed] [en or cs]
 // Re-solves every case with an independent brute-force search that shares no code with the generator's solver.
-["core", "lang-cs", "i18n", "murder-data", "murder-cs", "murder-more", "murder-people", "murder-engine", "murder-text"].forEach((f) => require("../js/" + f + ".js"));
+["core", "lang-cs", "i18n", "murder-data", "murder-cs", "murder-more", "murder-people", "murder-places", "murder-stories", "murder-engine", "murder-text"].forEach((f) => require("../js/" + f + ".js"));
 const { murder: M, murderText: T, murderData: D } = globalThis.SM;
 const SM = globalThis.SM;
 const N = +process.argv[2] || 40;
@@ -73,8 +73,8 @@ const kinds = {};
 for (const L of M.LEVELS.filter((x) => !+process.argv[3] || x.id === +process.argv[3])) {
   const ms = [], att = [], cl = [], hs = [];
   for (let i = 0; i < N; i++) {
-    const at = i + (+process.argv[5] || 0), old = at % 5 === 4; // every fifth one is a version 1 code
-    const code = M.makeCode(L.id, (at * 5 + L.id * 7) % (old ? D.V1.themes : D.THEMES.length), "T" + (100 + at), old);
+    const at = i + (+process.argv[5] || 0), v = [3, 3, 3, 2, 1][at % 5]; // old codes too
+    const code = M.makeCode(L.id, (at * 13 + L.id * 7) % (v === 1 ? D.V1.themes : v === 2 ? D.V2.themes : D.THEMES.length), "T" + (100 + at), v);
     const t = performance.now();
     const it = M.generate(code);
     let r; do r = it.next(); while (!r.done);
@@ -86,8 +86,8 @@ for (const L of M.LEVELS.filter((x) => !+process.argv[3] || x.id === +process.ar
     if (cs.clues.some((q) => M.judge(cs, q, cs.sol) !== true)) fail(code, "judge disagrees");
     for (SM.lang of ["cs", "en"]) {
       if (cs.clues.some((q) => /undefined|[{|]/.test(T.clue(cs, q)))) fail(code, SM.lang, "statement text");
-      const story = [T.title(cs), T.intro(cs), ...T.ending(cs), ...cs.people.map((_, p) => T.role(cs, p)), ...T.secrets(cs), T.found(cs),
-        ...cs.people.flatMap((_, p) => [T.outfit(cs, p), ...["LEADS", "LINKS", "DOINGS", "GOSSIP", "NERVES", "SECRETS", "CARRY"].map((k) => T.line(cs, k, p))])].join(" ");
+      const story = [T.title(cs), T.intro(cs), ...T.ending(cs), ...cs.people.map((_, p) => T.role(cs, p)), ...T.secrets(cs), T.found(cs), T.after(cs),
+        ...cs.people.flatMap((_, p) => [T.outfit(cs, p), ...["LEADS", "LINKS", "DOINGS", "GOSSIP", "NERVES", "SECRETS", "CARRY"].concat(v === 3 ? "ODD" : []).map((k) => T.line(cs, k, p))])].join(" ");
       if (/undefined|[{|]|NaN/.test(story)) fail(code, SM.lang, "story text", story);
     }
     const known = new Array(cs.n).fill(-1);

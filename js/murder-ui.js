@@ -15,7 +15,7 @@
     const stats = store.get("stats:murder", {}), saved = store.get("murder:game", null);
     $("#levels").innerHTML = M.LEVELS.map((l) => {
       const s = stats[l.id];
-      return `<li><button data-level="${l.id}"><span class="no">${l.id}</span><span class="nm">${L(l.name)}<span class="nt">${L(l.note)}</span></span><span class="st">${s ? L("{n} closed<br>best {t}", { n: s.solved, t: SM.time(s.best) }) : ""}</span></button></li>`;
+      return `<li><button data-level="${l.id}"><span class="no">${l.id}</span><span class="nm">${L(l.name)}<span class="nt">${L(l.note)}</span></span><span class="st">${s ? L("{n} closed<br>best {t}", { n: s.solved, t: SM.time(s.best) }) + (s.score ? "<br>" + L("score {n}", { n: SM.num(s.score) }) : "") : ""}</span></button></li>`;
     }).join("");
     $("#themes").innerHTML = [`<button class="btn" data-theme="-1" aria-pressed="${theme < 0}">${L("Surprise me")}</button>`]
       .concat(D.THEMES.map((t, i) => `<button class="btn" data-theme="${i}" aria-pressed="${theme === i}"><span aria-hidden="true">${t.icon}</span> ${T.themeName(t)}</button>`)).join("");
@@ -251,8 +251,9 @@
     ["Where were you?", (p) => T.line(cs, "LEADS", p) + " " + said(p).map((q) => T.clue(cs, q)).join(" "), true],
     ["How did you know {x}?", (p) => T.line(cs, "LINKS", p)], ["What were you doing?", (p) => T.line(cs, "DOINGS", p)],
     ["Who do you suspect?", (p) => T.line(cs, "GOSSIP", p)], ["Are you hiding something?", (p) => T.line(cs, "NERVES", p)],
+    ["Did you notice anything odd?", (p) => T.line(cs, "ODD", p)],
   ];
-  const TEXTS = (p) => [L("Where were you?"), L("How did you know {x}?", { x: cs.people[cs.victim].first }), L("What were you doing?"), L("Who do you suspect?"), L("Are you hiding something?")].map((x) => T.gen(cs.people[p].g, x));
+  const TEXTS = (p) => [L("Where were you?"), L("How did you know {x}?", { x: cs.people[cs.victim].first }), L("What were you doing?"), L("Who do you suspect?"), L("Are you hiding something?")].concat(cs.v === 3 ? L("Did you notice anything odd?") : []).map((x) => T.gen(cs.people[p].g, x));
   let asked = {}, talking = -1;
   function question(p) {
     const P = cs.people[p], body = p === cs.victim, wear = T.outfit(cs, p), heard = asked[p] || (asked[p] = []), qs = TEXTS(p);
@@ -260,7 +261,7 @@
     const top = `<div class="askhead">${tok(p)}<div><h2>${esc(T.full(P))}</h2><p>${who(p)}${age(p)}</p>${wear ? `<p>${esc(L("Wearing: {o}.", { o: wear }))}</p>` : ""}${body || heard.length > 2 ? `<p>${esc(L("In the pockets: {o}.", { o: T.line(cs, "CARRY", p) }))}</p>` : ""}</div></div>`;
     const facts = [T.found(cs), L("The weapon: {o}.", { o: T.weapon(cs) }), T.clue(cs, { t: "count", p, k: 1 })].concat(said(p).map((q) => T.clue(cs, q))).filter(Boolean);
     const main = body ? `<ul>${facts.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>`
-      : `<div class="talk" aria-live="polite">${heard.map((i) => `<p class="q">${esc(qs[i])}</p><p class="a ${ASK[i][2] ? "fact" : ""}">${quote(esc(ASK[i][1](p)))}</p>`).join("")}</div><div class="qs">${ASK.map((_, i) => (heard.includes(i) ? "" : `<button class="btn" data-q="${i}">${esc(qs[i])}</button>`)).join("")}</div>`;
+      : `<div class="talk" aria-live="polite">${heard.map((i) => `<p class="q">${esc(qs[i])}</p><p class="a ${ASK[i][2] ? "fact" : ""}">${quote(esc(ASK[i][1](p)))}</p>`).join("")}</div><div class="qs">${qs.map((_, i) => (heard.includes(i) ? "" : `<button class="btn" data-q="${i}">${esc(qs[i])}</button>`)).join("")}</div>`;
     $("#askbox").innerHTML = top + main + `<div class="row"><button class="btn main" data-close>${L("Done")}</button></div>`;
     if (!$("#askdlg").open) $("#askdlg").showModal();
   }
@@ -285,8 +286,11 @@
     $("#accusebox").innerHTML = `<h2>${L("Who did it?")}</h2><p id="deny">${L("Every statement fits. Now point the finger.")}</p><div class="lineup">${cs.people.map((p, i) => (i === cs.victim ? "" : `<button data-accuse="${i}">${tok(i)}${esc(p.first)}</button>`)).join("")}</div>`;
     $("#accusedlg").showModal();
   }
+  /* the faster the better, from twice the base down to the base; hints cost 15 % each and false accusations 25 % */
+  const PAR = [240, 420, 660, 960, 1320, 1800];
+  const points = () => { const par = PAR[cs.level - 1]; return Math.round(cs.level * 2000 * (1 + par / (par + g.time)) * 0.85 ** g.hints * 0.75 ** g.wrong); };
   function confession() {
-    $("#accusebox").innerHTML = `${tok(cs.killer, "culprit")}<h2>${esc(L("{x} did it", { x: T.full(cs.people[cs.killer]) }))}</h2>${T.ending(cs).map((x) => `<p>${esc(x)}</p>`).join("")}<h3>${L("What the others were hiding")}</h3><ul>${T.secrets(cs).map((x) => `<li>${esc(x)}</li>`).join("")}</ul><h3>${L("Case closed in {t}", { t: SM.time(g.time) })}</h3><p>${L("Hints: {h}. False accusations: {w}.", { h: g.hints, w: g.wrong })}</p><div class="row"><button class="btn main" data-again="${cs.level}">${L("Next case")}</button>${cs.level < 6 ? `<button class="btn" data-again="${cs.level + 1}">${L("Get promoted")}</button>` : ""}<button class="btn" data-close>${L("Back to the scene")}</button></div>`;
+    $("#accusebox").innerHTML = `${tok(cs.killer, "culprit")}<h2>${esc(L("{x} did it", { x: T.full(cs.people[cs.killer]) }))}</h2>${T.ending(cs).map((x) => `<p>${esc(x)}</p>`).join("")}<h3>${L("What the others were hiding")}</h3><ul>${T.secrets(cs).map((x) => `<li>${esc(x)}</li>`).join("")}</ul>${T.after(cs) ? `<h3>${L("What happened next")}</h3><p>${esc(T.after(cs))}</p>` : ""}<h3>${L("Case closed in {t}", { t: SM.time(g.time) })}</h3><p>${L("Hints: {h}. False accusations: {w}.", { h: g.hints, w: g.wrong })}${g.score ? "<br>" + L("Score: {n}", { n: SM.num(g.score) }) + (g.top ? " <b>" + L("New best score!") + "</b>" : "") : ""}</p><div class="row"><button class="btn main" data-again="${cs.level}">${L("Next case")}</button>${cs.level < 6 ? `<button class="btn" data-again="${cs.level + 1}">${L("Get promoted")}</button>` : ""}<button class="btn" data-close>${L("Back to the scene")}</button></div>`;
     if (!$("#accusedlg").open) $("#accusedlg").showModal();
   }
   $("#accusebox").addEventListener("click", (e) => {
@@ -301,7 +305,8 @@
       return ($("#deny").textContent = L("{x} was {r}, nowhere near the victim. Who shared the victim's room?", { x: cs.people[p].first, r: T.inRoom(cs, cs.roomOf[cs.sol[p]]), was: T.gen(cs.people[p].g, "byl|byla") }));
     }
     g.done = true;
-    SM.recordWin("murder", cs.level, g.time, cs.code);
+    g.score = points();
+    g.top = SM.recordWin("murder", cs.level, g.time, cs.code, g.score).score;
     hint = null; sel = -1;
     save();
     draw();
@@ -333,9 +338,12 @@
   $("#codeform").onsubmit = (e) => {
     e.preventDefault();
     const p = M.parseCode($("#code").value);
-    if (p) make(M.makeCode(p.level, p.theme, p.seed, p.old));
+    if (p) make(M.makeCode(p.level, p.theme, p.seed, p.v));
     else SM.toast(L("A code looks like 3AF-K7QX2: a level from 1 to 6, two letters for the place, then the case."));
   };
+  /* typing part of a name narrows the list of places */
+  const plain = (s) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  $("#findplace").oninput = (e) => $$("#themes [data-theme]").forEach((b) => (b.hidden = !plain(b.textContent).includes(plain(e.target.value.trim()))));
   for (const k of ["f", "m"]) {
     $("#g" + k).value = guests()[k];
     $("#g" + k).oninput = (e) => store.set("murder:guests", Object.assign(guests(), { [k]: e.target.value }));

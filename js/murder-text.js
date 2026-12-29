@@ -171,20 +171,31 @@
   /* no phones on a pirate ship, no vans outside a submarine */
   const PAST = ["pirate", "western", "ball", "prague", "airship"], AFLOAT = ["cruise", "pirate", "space", "submarine", "airship", "polar", "train", "lighthouse"];
   const MODERN = /phone|camera|\bcar\b|\bvan\b|generator|podcast|taxi|bus |1987|television|texting|reality show|lottery|insulin|plane ticket|birthday” during|2009|power cut|bulb|pills|radio/i, ASHORE = /\bcar\b|\bvan\b|police officer|garden|neighbour's|flowerpot|rained|the rain|attic/i;
-  const fitting = (list, theme) => list.map((_, i) => i).filter((i) => !(PAST.includes(theme.id) && MODERN.test(list[i])) && !(AFLOAT.includes(theme.id) && ASHORE.test(list[i])));
+  /* version 3 has more places and looks at more words */
+  const PAST3 = PAST.concat("viking", "joust", "rome", "london", "speakeasy", "fairy", "wizard"), AFLOAT3 = AFLOAT.concat("moon");
+  const MODERN3 = new RegExp(MODERN.source + "|parking|electric|karaoke|baggage|lift |\\blift\\b|2004|life insurance|film version|cereal|ice-cream|Portugal|police|blog|speaking clock|bus pass|table tennis|tax form", "i"), ASHORE3 = new RegExp(ASHORE.source + "|concreted|roof tiles|goose|my drive|raining|pigeon", "i");
+  const memo = {};
+  /* positions in list k that suit the place; codes before version 3 only know the lines that existed then */
+  function fitting(k, theme, v) {
+    const key = k + theme.id + (v === 3);
+    if (memo[key]) return memo[key];
+    const list = v === 3 ? D()[k] : D()[k].slice(0, D().V2[k]), [past, sea, modern, ashore] = v === 3 ? [PAST3, AFLOAT3, MODERN3, ASHORE3] : [PAST, AFLOAT, MODERN, ASHORE];
+    return (memo[key] = list.map((_, i) => i).filter((i) => !(past.includes(theme.id) && modern.test(list[i])) && !(sea.includes(theme.id) && ashore.test(list[i]))));
+  }
   /* version 2. Weapons and victims past the end of the theme's own list come from the general ones. */
-  function story2(rng, t) {
-    const d = D(), at = (a) => rng.int(a.length), fit = (k) => rng.pick(fitting(d[k], t));
+  function story2(rng, t, v) {
+    const d = D(), at = (a) => rng.int(a.length), fit = (k) => rng.pick(fitting(k, t, v));
     const own = (a, k) => (rng.chance(0.6) ? at(a) : a.length + fit(k));
     return { v: 2, place: at(t.place), name: rng.pick(d.NAMES.places), title: fit("TITLES"), adj: fit("TITLE_ADJ"), noun: fit("TITLE_NOUN"), victimRole: own(t.victims, "VICTIMS"), weapon: own(t.weapons, "WEAPONS"),
       time: fit("TIMES"), motive: fit("MOTIVES"), tell: fit("TELLS"), exit: fit("EXITS"), scene: rng.chance(0.35) ? -1 : fit("SCENES"), found: fit("FOUND") };
   }
   /* what everyone says when questioned; no two people in a case share a line */
   function talk(rng, cs) {
-    const deal = (k) => rng.shuffle(fitting(D()[k], cs.theme)), t = {};
+    const deal = (k) => rng.shuffle(fitting(k, cs.theme, cs.v)), t = {};
     for (const k of ["LEADS", "LINKS", "DOINGS", "GOSSIP", "NERVES", "SECRETS", "CARRY"]) t[k] = deal(k).slice(0, cs.n);
     t.about = cs.people.map((_, p) => rng.pick(cs.people.map((_, i) => i).filter((i) => i !== p && i !== cs.victim)));
     t.reveal = rng.shuffle(cs.people.map((_, i) => i).filter((i) => i !== cs.victim && i !== cs.killer)).slice(0, 2);
+    if (cs.v === 3) { t.ODD = deal("ODD").slice(0, cs.n); t.after = rng.pick(fitting("EPILOGUES", cs.theme, 3)); }
     return t;
   }
   const line = (cs, k, p) => { const t = (cs_() ? C() : D())[k][cs.talk[k][p]]; return k === "CARRY" ? t : fill(cs, t, p, cs.talk.about[p]); };
@@ -210,7 +221,9 @@
     return cap(D().TITLES[s.title].replace("The {P}", "The " + place.replace(/^the /, "")).replace("{P}", place).replace("{A}", D().TITLE_ADJ[s.adj]).replace("{N}", D().TITLE_NOUN[s.noun])).replace(/\bA (?=[AEIOU])/g, "An ");
   }
   const full = (p) => (p.first + " " + p.last).trim();
-  const intro = (cs) => {
+  /* version 3 also mends the commas and the full stop after a closing quote */
+  const intro = (cs) => (cs.v === 3 ? intro0(cs).replace(/(mrtvá|mrtvý) (zatímco|zrovna|když|přesně|chvíli poté|chvilku předtím|dřív)/, (m, a, b) => (/^(zatímco|zrovna|když)/.test(b) ? a + ", " + b : m)).replace(/([?!][“”])\./, "$1") : intro0(cs));
+  const intro0 = (cs) => {
     const V = cs.people[cs.victim], s = cs.story, d = D();
     if (s.v === 2) {
       const left = cs.n - 1, scene = s.scene < 0 ? (cs_() ? themeCs(cs.theme) : cs.theme).scene : (cs_() ? C() : d).SCENES[s.scene], found = (cs_() ? C() : d).FOUND[s.found];
@@ -230,6 +243,7 @@
   };
 
   const secrets = (cs) => cs.talk.reveal.map((p) => line(cs, "SECRETS", p));
+  const after = (cs) => (cs.v === 3 ? fill(cs, (cs_() ? C() : D()).EPILOGUES[cs.talk.after]) : "");
   const found = (cs) => (cs.story.v === 2 ? (cs_() ? C() : D()).FOUND[cs.story.found] : "");
-  SM.murderText = { story2, talk, fitting, line, outfit, weapon, secrets, found, clue, because, story, title, intro, ending, cell, inRoom, roomName, objName, nextToWindow, themeName, role, full, gen };
+  SM.murderText = { story2, talk, fitting, line, outfit, weapon, secrets, after, found, clue, because, story, title, intro, ending, cell, inRoom, roomName, objName, nextToWindow, themeName, role, full, gen };
 })(typeof globalThis !== "undefined" ? globalThis : window);

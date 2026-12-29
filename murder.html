@@ -27,7 +27,7 @@
     <p class="lead" data-t>Work out where everyone was standing. Whoever was alone with the victim did it.</p>
     <div class="row"><button class="btn main" id="resume" hidden></button><button class="btn" id="daily" data-t>Today's case</button><button class="btn" id="help2" data-t>How to play</button></div>
     <h2 data-t>Open a case</h2>
-    <details class="places" id="places"><summary><span data-t>Where did it happen?</span> <b id="placenow"></b></summary><div class="themes" id="themes"></div></details>
+    <details class="places" id="places"><summary><span data-t>Where did it happen?</span> <b id="placenow"></b></summary><input type="search" id="findplace" data-t-placeholder placeholder="Find a place" data-t-aria-label aria-label="Find a place" autocomplete="off"><div class="themes" id="themes"></div></details>
     <ol class="contents" id="levels"></ol>
     <h2 data-t>Invite your own suspects</h2>
     <p class="hintline" data-t>Add friends and family, separated by commas. They'll turn up in cases as suspects, killers or victims.</p>
@@ -84,6 +84,8 @@
   </ul>
   <h3 data-t>Questioning people</h3>
   <p data-t>Tap the speech bubble to question someone. Where they were is a fact you can rely on. Everything else is gossip, and it never decides a case.</p>
+  <h3 data-t>Score</h3>
+  <p data-t>Close the case quickly for a higher score. Every hint costs 15% and every false accusation 25%.</p>
   <h3 data-t>Controls</h3>
   <p data-t>Choose a person, then click a square. <b>Maybe</b> pencils in their initial, <b>Rule out</b> crosses a square off. Right-click also crosses off.</p>
   <p data-t>Keyboard: a person's initial picks them, arrows move, Enter uses the current tool, 1, 2 and 3 switch tools. Ctrl or ⌘ + Z undoes.</p>
@@ -97,6 +99,8 @@
 <script src="js/murder-cs.js"></script>
 <script src="js/murder-more.js"></script>
 <script src="js/murder-people.js"></script>
+<script src="js/murder-places.js"></script>
+<script src="js/murder-stories.js"></script>
 <script src="js/murder-engine.js"></script>
 <script src="js/murder-text.js"></script>
 <script src="js/murder-fresh.js"></script>

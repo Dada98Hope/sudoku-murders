@@ -4,7 +4,7 @@
   const SM = (root.SM = root.SM || {});
   /* how much a repeat of each thing is noticed */
   const COST = { motive: 9, tell: 7, exit: 6, scene: 6, found: 6, weapon: 6, victimRole: 5, title: 2, noun: 3, adj: 3, name: 4, time: 4, person: 1.5, job: 1 };
-  const KEEP = { motive: 34, tell: 18, exit: 15, scene: 10, found: 13, weapon: 16, victimRole: 16, title: 5, noun: 14, adj: 14, name: 40, time: 13, person: 70, job: 30 };
+  const KEEP = { motive: 55, tell: 34, exit: 28, scene: 26, found: 28, weapon: 28, victimRole: 28, title: 8, noun: 26, adj: 26, name: 40, time: 24, person: 70, job: 40 };
   function things(code) {
     const { theme, people, story: s } = SM.murder.preview(code), out = [];
     for (const k in COST) {
@@ -20,7 +20,8 @@
   SM.murderFresh = function (level, theme, mem, seed) {
     const T = SM.murderData.THEMES;
     if (theme < 0) {
-      if (!mem.bag || !mem.bag.length) {
+      if (!mem.bag || !mem.bag.length || mem.places !== T.length) {
+        mem.places = T.length;
         mem.bag = SM.rng("bag" + seed()).shuffle(T.map((t) => t.id));
         if (mem.bag[mem.bag.length - 1] === mem.last) mem.bag.reverse();
       }

@@ -20,13 +20,6 @@
     axe: ["🪓", "a chopping block~špalek se sekerou|špalku se sekerou"], console: ["🎮", "a game console~herní konzole|herní konzole"], robot: ["🤖", "a robot~robot|robota"], punchbag: ["🥊", "a punching bag~boxovací pytel|boxovacího pytle"], compass: ["🧭", "a compass stand~kompas|kompasu"], fishbox: ["🐟", "a crate of fish~bedna ryb|bedny ryb"], milk: ["🥛", "a milk churn~konev mléka|konve mléka"],
     champagne: ["🍾", "a champagne bucket~kbelík se šampaňským|kbelíku se šampaňským"], flagpole: ["🏁", "a chequered flag~šachovnicová vlajka|šachovnicové vlajky"], plane: ["🛩️", "a small plane~letadélko|letadélka"], dress: ["👰", "a dress dummy~krejčovská panna|krejčovské panny"], bricks: ["🧱", "a pile of bricks~hromada cihel|hromady cihel"], extinguisher: ["🧯", "a fire extinguisher~hasicí přístroj|hasicího přístroje"], beaker: ["⚗️", "a still~destilační přístroj|destilačního přístroje"], violin: ["🎻", "a violin~housle|houslí"], shell: ["🐚", "a giant seashell~obří mušle|obří mušle"],
   };
-  for (const k in OBJECTS) {
-    const [pic, name, on] = OBJECTS[k], [en, cs] = two(name);
-    D.OBJECTS[k] = [pic, en];
-    C.OBJECTS[k] = cs;
-    if (on) { const [how, where] = two(on); D.OBJECTS[k].push(how); C.OBJECTS[k] += "|" + where; }
-  }
-
   /* id, icon, name, window~nominative~genitive, places, scene, rooms "English~Czech~where: objects", jobs, weapons, victims */
   const THEMES = [
     ["zoo", "🦁", "City zoo~Městská zoo", "a cage door~dvířka klece~dvířek klece", "the {S} Zoo~Zoo {S};{S} Safari Park~Safari {S};{S} Animal House~Zvěřinec {S}",
@@ -162,11 +155,21 @@
       "a loaded glove~rukavice se závažím;a ring bell hammer~kladívko od gongu;a tampered water bottle~upravená láhev s vodou;a championship belt~šampionský pás",
       "the crooked promoter~nečestný promotér|nečestná promotérka;the undefeated champion~neporažený šampion|neporažená šampionka;a match fixer~organizátor podvodných zápasů|organizátorka podvodných zápasů"],
   ];
-  for (const [id, icon, name, win, place, scene, rooms, jobs, weapons, victims] of THEMES) {
-    const [en, cs] = two(name), w = two(win), split = (s) => s.split(";").map(two);
-    const rs = rooms.split(";").map((r) => { const [a, items] = r.split(": "); return two(a).concat([items.split(" ")]); });
-    const col = (s, i) => split(s).map((x) => x[i]);
-    D.THEMES.push({ id, name: en, icon, window: w[0], place: col(place, 0), scene: two(scene)[0], rooms: rs.map((r) => ({ name: r[0], items: r[3] })), jobs: col(jobs, 0), weapons: col(weapons, 0), victims: col(victims, 0) });
-    C.THEMES[id] = { name: cs, window: [w[1], w[2]], place: col(place, 1), scene: two(scene)[1], rooms: rs.map((r) => r[1] + "|" + r[2]), jobs: col(jobs, 1), weapons: col(weapons, 1), victims: col(victims, 1) };
-  }
+  /* also used by murder-places.js */
+  SM.addPlaces = function (OBJECTS, THEMES) {
+    for (const k in OBJECTS) {
+      const [pic, name, on] = OBJECTS[k], [en, cs] = two(name);
+      D.OBJECTS[k] = [pic, en];
+      C.OBJECTS[k] = cs;
+      if (on) { const [how, where] = two(on); D.OBJECTS[k].push(how); C.OBJECTS[k] += "|" + where; }
+    }
+    for (const [id, icon, name, win, place, scene, rooms, jobs, weapons, victims] of THEMES) {
+      const [en, cs] = two(name), w = two(win), split = (s) => s.split(";").map(two);
+      const rs = rooms.split(";").map((r) => { const [a, items] = r.split(": "); return two(a).concat([items.split(" ")]); });
+      const col = (s, i) => split(s).map((x) => x[i]);
+      D.THEMES.push({ id, name: en, icon, window: w[0], place: col(place, 0), scene: two(scene)[0], rooms: rs.map((r) => ({ name: r[0], items: r[3] })), jobs: col(jobs, 0), weapons: col(weapons, 0), victims: col(victims, 0) });
+      C.THEMES[id] = { name: cs, window: [w[1], w[2]], place: col(place, 1), scene: two(scene)[1], rooms: rs.map((r) => r[1] + "|" + r[2]), jobs: col(jobs, 1), weapons: col(weapons, 1), victims: col(victims, 1) };
+    }
+  };
+  SM.addPlaces(OBJECTS, THEMES);
 })(typeof globalThis !== "undefined" ? globalThis : window);

@@ -150,3 +150,6 @@ li.no { color: var(--red); } li.no::before { content: "✗" !important; color: v
   .playing .gamebar h1 { font-size: 1.1rem; }
   .playing .gamebar .meta { right: -42px; }
 }
+
+#findplace { width: 100%; min-height: 46px; margin: 4px 0 12px; padding: 0 14px; font: inherit; font-size: 1rem; color: var(--ink); background: var(--card); border: 1.5px solid var(--line); border-radius: 10px; }
+.themes [hidden] { display: none; }

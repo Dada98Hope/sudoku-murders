@@ -1,6 +1,6 @@
 // node tests/lang.test.js   Every English text needs a Czech one, and the Czech lists must match the English.
 const fs = require("fs"), path = require("path"), read = (f) => fs.readFileSync(path.join(__dirname, "..", f), "utf8");
-["core", "looks", "lang-cs", "i18n", "murder-data", "murder-cs", "murder-more", "murder-people", "murder-engine", "murder-text", "sudoku-engine", "news"].forEach((f) => require("../js/" + f + ".js"));
+["core", "looks", "lang-cs", "i18n", "murder-data", "murder-cs", "murder-more", "murder-people", "murder-places", "murder-stories", "murder-engine", "murder-text", "sudoku-engine", "news"].forEach((f) => require("../js/" + f + ".js"));
 const SM = globalThis.SM, D = SM.murderData, C = SM.murderCs, need = new Set();
 let bad = 0;
 const fail = (...a) => { bad++; console.log("BAD", ...a); };
@@ -61,8 +61,16 @@ for (const code in OLD) {
   const now = crypto.createHash("sha1").update(JSON.stringify([s.sol, s.people, s.clues, s.story, s.obj, T.title(s), T.intro(s), T.ending(s)])).digest("hex").slice(0, 16);
   if (now !== OLD[code] || s.code !== code) fail("old code opens a different case:", code);
 }
-for (const [a, b] of [["3AFK7QX2", "3AF-K7QX2"], ["3FK7QX2", "3F-K7QX2"], ["3bp-k7qx2", "3BP-K7QX2"], ["3BQ-K7QX2", null], ["3Z-K7QX2", null], ["7A-K7QX2", null]]) {
-  const p = SM.murder.parseCode(a), got = p && SM.murder.makeCode(p.level, p.theme, p.seed, p.old);
+/* the same for version 2 (1.2 to 1.5), down to the last answer */
+const OLD2 = {"1AA-GOLD0":"8a6de2606c5c02e1","4AD-GOLD3":"1409c285af454a6c","2AG-GOLD6":"919181ab0eeaec70","5AJ-GOLD9":"58a08fbfb1da7cfb","3AM-GOLD12":"5f183e1a9937f3ee","1AP-GOLD15":"f8e33bd7be900e00","4AS-GOLD18":"1306ce9dd16ce98c","2AV-GOLD21":"d185f6ee5afb48d6","5AY-GOLD24":"957fe0d9064ae9a8","3BB-GOLD27":"d89e8fa77b063e1a","1BE-GOLD30":"92d8f28f032fdef1","4BH-GOLD33":"4087f19637c2a61d","2BK-GOLD36":"2e768f9e9cf4fdb7","5BN-GOLD39":"bbe5bcf61ccf9f44"};
+for (const code in OLD2) {
+  const it = SM.murder.generate(code), words = []; let r; do r = it.next(); while (!r.done); const s = r.value;
+  for (SM.lang of ["en", "cs"]) { words.push(T.title(s), T.intro(s), T.ending(s), T.secrets(s)); s.people.forEach((_, p) => ["LEADS", "LINKS", "DOINGS", "GOSSIP", "NERVES", "CARRY"].forEach((k) => words.push(T.line(s, k, p)))); }
+  SM.lang = "en";
+  if (crypto.createHash("sha1").update(JSON.stringify([s.sol, s.people, s.clues, s.story, s.obj, words])).digest("hex").slice(0, 16) !== OLD2[code]) fail("version 2 code opens a different case:", code);
+}
+for (const [a, b] of [["3EFK7QX2", "3EF-K7QX2"], ["3HG-K7QX2", "3HG-K7QX2"], ["3HH-K7QX2", null], ["3DZ-K7QX2", null], ["3AFK7QX2", "3AF-K7QX2"], ["3FK7QX2", "3F-K7QX2"], ["3bp-k7qx2", "3BP-K7QX2"], ["3BQ-K7QX2", null], ["3Z-K7QX2", null], ["7A-K7QX2", null]]) {
+  const p = SM.murder.parseCode(a), got = p && SM.murder.makeCode(p.level, p.theme, p.seed, p.v);
   if (got !== b) fail("code", a, "reads as", got);
 }
 console.log("texts     " + need.size + " interface texts, " + D.THEMES.length + " themes, " + lines + " story lines" + (bad ? ", " + bad + " FAILED" : ""));
