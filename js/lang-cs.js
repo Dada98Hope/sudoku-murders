@@ -18,7 +18,9 @@
     "Grids solved so far: {n}": "Vyřešených mřížek: {n}", "Cases closed so far: {n}": "Uzavřených případů: {n}",
     "Put it on your home screen": "Přidej si hru na plochu", "Install": "Nainstalovat", "It opens full screen and works without internet.": "Otevře se na celou obrazovku a funguje bez internetu.",
     "Tap the Share button, then “Add to Home Screen”. It opens full screen and works without internet.": "Klepni na tlačítko Sdílet a pak na „Přidat na plochu“. Otevře se na celou obrazovku a funguje bez internetu.",
+    "score {n}": "skóre {n}", "New best score!": "Nové nejlepší skóre!",
     // what's new
+    "Sudoku remembers your best score at every difficulty.": "Sudoku si pamatuje tvoje nejlepší skóre v každé obtížnosti.",
     "Version {v}: what's new": "Verze {v}: co je nového", "What's new": "Co je nového",
     "The version number and this list of news are on the start page.": "Na úvodní stránce je číslo verze a tenhle seznam novinek.",
     "New look: Night Sudoku, black with light blue digits.": "Nový vzhled: Noční sudoku, černé se světle modrými číslicemi.",

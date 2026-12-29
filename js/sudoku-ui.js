@@ -6,6 +6,8 @@
   let fast = store.get("sudoku:fast", false), lock = 0;
   const limited = () => opts.mistakes && (opts.limit === undefined ? document.documentElement.dataset.skin === "night" : opts.limit);
 
+  const num = (n) => n.toLocaleString("en-US");
+
   /* ---------- start screen ---------- */
   function showStart() {
     if (cancel) cancel();
@@ -15,7 +17,7 @@
     const stats = store.get("stats:sudoku", {}), saved = store.get("sudoku:game", null);
     $("#levels").innerHTML = S.LEVELS.map((l) => {
       const s = stats[l.id];
-      return `<li><button data-level="${l.id}"><span class="no">${l.id}</span><span class="nm">${L(l.name)}<span class="nt">${L(l.needs)}</span></span><span class="st">${s ? L("{n} solved<br>best {t}", { n: s.solved, t: SM.time(s.best) }) : ""}</span></button></li>`;
+      return `<li><button data-level="${l.id}"><span class="no">${l.id}</span><span class="nm">${L(l.name)}<span class="nt">${L(l.needs)}</span></span><span class="st">${s ? L("{n} solved<br>best {t}", { n: s.solved, t: SM.time(s.best) }) + (s.score ? "<br>" + L("score {n}", { n: num(s.score) }) : "") : ""}</span></button></li>`;
     }).join("");
     $("#resume").hidden = !saved || saved.done;
     if (saved) $("#resume").textContent = L("Continue: {x}", { x: L(S.LEVELS[saved.level - 1].name) + ", " + SM.time(saved.time) });
@@ -93,7 +95,7 @@
     $("#fast").setAttribute("aria-checked", fast);
     $("#fastnote").textContent = !fast ? "" : lock ? L("Tap squares for {d}", { d: lock }) : L("Choose a digit");
     $("#score").hidden = $("#miss").hidden = !opts.mistakes;
-    $("#score").textContent = L("Score: {n}", { n: g.score.toLocaleString("en-US") });
+    $("#score").textContent = L("Score: {n}", { n: num(g.score) });
     $("#miss").textContent = L("Mistakes: {n}", { n: g.miss + (limited() ? "/3" : "") });
     $("#limit").checked = !!limited();
     $("#paused").hidden = !paused;
@@ -205,11 +207,15 @@
   /* ---------- the end ---------- */
   function win() {
     g.done = true;
-    const best = SM.recordWin("sudoku", g.level, g.time, g.level + "-" + g.seed);
+    const id = g.level + "-" + g.seed, old = store.get("stats:sudoku", {})[g.level];
+    const best = SM.recordWin("sudoku", g.level, g.time, id);
+    /* like the best time, a grid counts only the first time it is solved */
+    const top = opts.mistakes && g.score > ((old && old.score) || 0) && !(old && old.ids.includes(id));
+    if (top) { const all = store.get("stats:sudoku", {}); if (all[g.level]) { all[g.level].score = g.score; store.set("stats:sudoku", all); } }
     save();
     draw();
     const next = Math.min(7, g.level + 1);
-    $("#win").innerHTML = `<h2>${L("Solved!")}</h2><p>${L(S.LEVELS[g.level - 1].name)}, <b>${SM.time(g.time)}</b>, ${g.hints ? SM.plural(g.hints, L("hint|hints")) : L("no hints")}.${opts.mistakes ? " " + L("Score: {n}", { n: g.score.toLocaleString("en-US") }) + ". " + L("Mistakes: {n}", { n: g.miss }) + "." : ""}${best ? " " + L("That's your best time at this level.") : ""}</p><div class="row"><button class="btn main" data-again="${g.level}">${L("Another one")}</button>${next > g.level ? `<button class="btn" data-again="${next}">${L("Try harder: {x}", { x: L(S.LEVELS[next - 1].name) })}</button>` : ""}<button class="btn" data-close>${L("Look at the grid")}</button></div>`;
+    $("#win").innerHTML = `<h2>${L("Solved!")}</h2><p>${L(S.LEVELS[g.level - 1].name)}, <b>${SM.time(g.time)}</b>, ${g.hints ? SM.plural(g.hints, L("hint|hints")) : L("no hints")}.${opts.mistakes ? " " + L("Score: {n}", { n: num(g.score) }) + ". " + L("Mistakes: {n}", { n: g.miss }) + "." : ""}${best ? " " + L("That's your best time at this level.") : ""}${top ? " <b>" + L("New best score!") + "</b>" : ""}</p><div class="row"><button class="btn main" data-again="${g.level}">${L("Another one")}</button>${next > g.level ? `<button class="btn" data-again="${next}">${L("Try harder: {x}", { x: L(S.LEVELS[next - 1].name) })}</button>` : ""}<button class="btn" data-close>${L("Look at the grid")}</button></div>`;
     $("#windlg").showModal();
   }
 

@@ -3,6 +3,7 @@
 (function (root) {
   const SM = (root.SM = root.SM || {}), L = (x) => SM.L(x);
   SM.NEWS = [
+    ["1.5.0", () => [L("Sudoku remembers your best score at every difficulty.")]],
     ["1.4.0", () => [L("The version number and this list of news are on the start page.")]],
     ["1.3.0", () => [
       L("New look: Night Sudoku, black with light blue digits."),
